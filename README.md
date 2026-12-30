@@ -169,7 +169,7 @@ The image of the logger runs once, without internet access, only to create the e
 | `python3 scripts/test_check.py` | Tests the check with broken copies |
 | `python3 scripts/export.py FOLDER` | Copies exported `drive-atlas-*.json` files here and removes data of your server |
 | `node demo/screenshots.mjs` | Opens all pages of the running demo, reports errors and empty panels, saves pictures |
-| `scripts/refresh.sh FOLDER` | All of the above in a new demo |
+| `bash scripts/refresh.sh FOLDER` | All of the above in a new demo |
 
 The scripts need Python 3.11 or newer and nothing else. The pictures need Node.js and Playwright: `npm install playwright && npx playwright install chromium`.
 

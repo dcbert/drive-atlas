@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Export, check, test in the demo and take new screenshots.
-# Usage: scripts/refresh.sh FOLDER_WITH_JSON
+# Usage: bash scripts/refresh.sh FOLDER_WITH_JSON
 set -euo pipefail
 source_dir=$(realpath "${1:?folder with drive-atlas-*.json}")
 cd "$(dirname "$0")/.."
