@@ -1,0 +1,4082 @@
+{
+  "uid": "drive-atlas-efficiency",
+  "title": "Efficiency Lab",
+  "description": "What each factor costs, the expected consumption of each drive, and a trip calculator.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "trip_dist",
+        "type": "textbox",
+        "label": "Trip distance",
+        "description": "",
+        "query": "100",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "100",
+            "value": "100",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "100",
+          "value": "100"
+        }
+      },
+      {
+        "name": "trip_speed",
+        "type": "textbox",
+        "label": "Average speed",
+        "description": "",
+        "query": "70",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "70",
+            "value": "70",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "70",
+          "value": "70"
+        }
+      },
+      {
+        "name": "trip_temp",
+        "type": "textbox",
+        "label": "Outside temperature",
+        "description": "",
+        "query": "10",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "10",
+            "value": "10",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "10",
+          "value": "10"
+        }
+      },
+      {
+        "name": "trip_climb",
+        "type": "textbox",
+        "label": "Net climb (m or ft)",
+        "description": "",
+        "query": "0",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "0",
+            "value": "0",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "0",
+          "value": "0"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Consumption",
+      "description": "Energy = drop of rated range × energy per rated distance valid at that time. The stock dashboards use one fixed value for all years.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n) select sum(kwh) * 1000 / nullif(convert_km(sum(km), '$length_unit'), 0) as \"Average_${length_unit}\", convert_km(sum(km), '$length_unit') as \"Distance_${length_unit}\", sum(kwh) as \"Energy\",\n  (select sum(kwh) filter (where start_date > timezone('UTC', now()) - interval '30 days') * 1000 / nullif(sum(exp_wh) filter (where start_date > timezone('UTC', now()) - interval '30 days'), 0) * 100 - 100 from fit) as \"Last 30 days vs expected\" from drv"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last 30 days vs expected"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Average|Distance)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Energy",
+      "description": "Energy = drop of rated range × energy per rated distance valid at that time. The stock dashboards use one fixed value for all years.",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last 30 days vs expected"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Energy|Last 30 days vs expected)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Model quality",
+      "description": "Weighted least squares on drives of 3 km or more. Variation explained is R² of the consumption per distance, weighted by distance. Typical error is the median absolute difference of one drive. Needs at least 40 drives.",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), w as (select avg(n) n, sum(kwh * 1000) / sum(km) m from fit)\nselect w.n as \"Drives in the model\", (1 - sum(km * (kwh * 1000 / km - exp_wh / km) ^ 2) / nullif(sum(km * (kwh * 1000 / km - w.m) ^ 2), 0)) * 100 as \"Variation explained\",\n  percentile_cont(0.5) within group (order by abs(kwh * 1000 / exp_wh - 1)) * 100 as \"Typical error\", sum(km) / (select sum(km) from drv) * 100 as \"Distance in the model\" from fit cross join w group by w.n, w.m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives in the model"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Variation explained"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Typical error"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance in the model"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Drives in the model|Variation explained)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Accuracy",
+      "description": "Weighted least squares on drives of 3 km or more. Variation explained is R² of the consumption per distance, weighted by distance. Typical error is the median absolute difference of one drive. Needs at least 40 drives.",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 4
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives in the model"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Variation explained"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Typical error"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance in the model"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Typical error|Distance in the model)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "What each factor costs",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Price of each factor",
+      "description": "A regression with six factors. The ± is the statistical error only. Factors overlap in real life, for example winter also has wet roads, so read this as a good estimate and not as physics.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), tot as (select sum(kwh) kwh, sum(km) km, b[1:6] b, inv, max(n) n, array[sum(x[1]*b[1]), sum(x[2]*b[2]), sum(x[3]*b[3]), sum(x[4]*b[4]), sum(x[5]*b[5]), sum(x[6]*b[6])] wh,\n  sum((kwh::float8 * 1000 - exp_wh) ^ 2 / km::float8) / (max(n) - 6) s2, array[sum(x[1]), sum(x[2]), sum(x[3]), sum(x[4]), sum(abs(x[5])), sum(x[6])] sx from fit group by b, inv),\nf(i, name, per, mul) as (values (1, 'Rolling and base load', 'per $length_unit', 1 / convert_km(1, '$length_unit')),\n  (2, 'Cold', case when '$temp_unit' = 'F' then 'per $length_unit and 10 °F below 68 °F' else 'per $length_unit and 10 °C below 20 °C' end, case when '$temp_unit' = 'F' then 5.5556 else 10 end / convert_km(1, '$length_unit')),\n  (3, 'Heat', case when '$temp_unit' = 'F' then 'per $length_unit and 10 °F above 77 °F' else 'per $length_unit and 10 °C above 25 °C' end, case when '$temp_unit' = 'F' then 5.5556 else 10 end / convert_km(1, '$length_unit')),\n  (4, 'Speed', case when '$length_unit' = 'mi' then 'per mi at 60 mph average' else 'per km at 100 km/h average' end, case when '$length_unit' = 'mi' then 9.3237 * 1.60934 else 10 end),\n  (5, 'Climb', case when '$length_unit' = 'mi' then 'per 100 ft net climb' else 'per 100 m net climb' end, case when '$length_unit' = 'mi' then 30.48 else 100 end),\n  (6, 'Start of a drive', 'per drive', 1)) select name as \"Factor\", per as \"Unit\", b[i] * mul as \"Costs (Wh)\", 1.96 * sqrt(greatest(inv[i], 0) * s2) * mul as \"± (95 %)\", wh[i] / 1000 as \"Energy in range\", wh[i] / (select sum(z) from unnest(wh) z) * 100 as \"Share\"\nfrom f cross join tot where sx[i] > 0 order by i"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Factor"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unit"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Costs (Wh)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "± (95 %)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy in range"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 144
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Where the energy went",
+      "description": "Modelled energy of all drives in the time range. Climb can be negative when drives end lower than they start.",
+      "gridPos": {
+        "x": 14,
+        "y": 6,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), tot as (select sum(kwh) kwh, sum(km) km, b[1:6] b, inv, max(n) n, array[sum(x[1]*b[1]), sum(x[2]*b[2]), sum(x[3]*b[3]), sum(x[4]*b[4]), sum(x[5]*b[5]), sum(x[6]*b[6])] wh,\n  sum((kwh::float8 * 1000 - exp_wh) ^ 2 / km::float8) / (max(n) - 6) s2, array[sum(x[1]), sum(x[2]), sum(x[3]), sum(x[4]), sum(abs(x[5])), sum(x[6])] sx from fit group by b, inv),\nf(i, name, per, mul) as (values (1, 'Rolling and base load', 'per $length_unit', 1 / convert_km(1, '$length_unit')),\n  (2, 'Cold', case when '$temp_unit' = 'F' then 'per $length_unit and 10 °F below 68 °F' else 'per $length_unit and 10 °C below 20 °C' end, case when '$temp_unit' = 'F' then 5.5556 else 10 end / convert_km(1, '$length_unit')),\n  (3, 'Heat', case when '$temp_unit' = 'F' then 'per $length_unit and 10 °F above 77 °F' else 'per $length_unit and 10 °C above 25 °C' end, case when '$temp_unit' = 'F' then 5.5556 else 10 end / convert_km(1, '$length_unit')),\n  (4, 'Speed', case when '$length_unit' = 'mi' then 'per mi at 60 mph average' else 'per km at 100 km/h average' end, case when '$length_unit' = 'mi' then 9.3237 * 1.60934 else 10 end),\n  (5, 'Climb', case when '$length_unit' = 'mi' then 'per 100 ft net climb' else 'per 100 m net climb' end, case when '$length_unit' = 'mi' then 30.48 else 100 end),\n  (6, 'Start of a drive', 'per drive', 1)) select name as \"Factor\", wh[i] / 1000 as \"Energy\" from f cross join tot where sx[i] > 0 order by i"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Factor",
+        "orientation": "horizontal",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Trip calculator: change the values at the top",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Expected for this trip",
+      "description": "Uses the factors above and the measured battery capacity. Speed is the average of the whole trip including stops, not the cruising speed. One trip can differ by the typical error or more; wind and rain are not in the model.",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), i as (select greatest(coalesce((substring(replace(btrim(${trip_dist:sqlstring}), ',', '.') from '^-?[0-9]{1,5}(?:[.][0-9]{1,3})?$'))::numeric, 0), 0) * case when '$length_unit' = 'mi' then 1.60934 else 1 end km, coalesce((substring(replace(btrim(${trip_speed:sqlstring}), ',', '.') from '^-?[0-9]{1,5}(?:[.][0-9]{1,3})?$'))::numeric, 0) * case when '$length_unit' = 'mi' then 1.60934 else 1 end v,\n  case when '$temp_unit' = 'F' then (coalesce((substring(replace(btrim(${trip_temp:sqlstring}), ',', '.') from '^-?[0-9]{1,5}(?:[.][0-9]{1,3})?$'))::numeric, 0) - 32) / 1.8 else coalesce((substring(replace(btrim(${trip_temp:sqlstring}), ',', '.') from '^-?[0-9]{1,5}(?:[.][0-9]{1,3})?$'))::numeric, 0) end t, coalesce((substring(replace(btrim(${trip_climb:sqlstring}), ',', '.') from '^-?[0-9]{1,5}(?:[.][0-9]{1,3})?$'))::numeric, 0) * case when '$length_unit' = 'mi' then 0.3048 else 1 end c),\ne as (select km, (km * b[1] + km * greatest(20 - t, 0) * b[2] + km * greatest(t - 25, 0) * b[3] + km * v * v / 1000 * b[4] + c * b[5] + b[6]) / 1000 as kwh from i cross join beta where km > 0),\nc as (select percentile_cont(0.5) within group (order by cap) cap from (select charge_energy_added / (end_battery_level - start_battery_level) * 100 cap from charging_processes where car_id = $car_id and end_date is not null and end_battery_level - start_battery_level >= 25 order by start_date desc limit 10) q)\nselect kwh * 1000 / convert_km(km, '$length_unit') as \"Consumption_${length_unit}\", kwh as \"Energy\", kwh / cap * 100 as \"Battery needed\", convert_km((cap * 0.8 / (kwh / km))::numeric, '$length_unit') as \"Distance with 80 % of battery_${length_unit}\" from e, c"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery needed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance with 80 % of battery_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance with 80 % of battery"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance with 80 % of battery_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance with 80 % of battery"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Consumption|Energy)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Battery for this trip",
+      "description": "Uses the factors above and the measured battery capacity. Speed is the average of the whole trip including stops, not the cruising speed. One trip can differ by the typical error or more; wind and rain are not in the model.",
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 10
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery needed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance with 80 % of battery_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance with 80 % of battery"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance with 80 % of battery_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance with 80 % of battery"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Battery needed|Distance with 80 % of battery)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "Consumption by one factor: grey points are drives, the line is the average",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 13,
+      "type": "xychart",
+      "title": "Temperature",
+      "description": "Average per 5 degrees, bins with 5 drives or more. At most 1500 random drives are drawn, the line uses all.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), q as (select convert_celsius(t, '$temp_unit') as xv, kwh * 1000 / convert_km(km, '$length_unit') as c, kwh, km from fit where true), bn as (select round(xv / 5) * 5 as b, sum(kwh) * 1000 / convert_km(sum(km), '$length_unit') as m, count(*) n from q group by 1)\nselect xv as \"Outside_${temp_unit}\", c as \"One drive_${length_unit}\", null::numeric as \"Average_${length_unit}\", null::bigint as \"Drives\" from (select * from q order by random() limit 1500) s\nunion all select b, null, m, n from bn where n >= 5 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 4
+            },
+            "pointShape": "circle",
+            "lineWidth": 2,
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "fahrenheit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One drive_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One drive"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One drive_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One drive"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^One drive(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Consumption"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Average(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "lines"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 70
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Consumption"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Outside(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Outside temperature"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "name": {
+              "fixed": "One drive"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Outside(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^One drive(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          },
+          {
+            "name": {
+              "fixed": "Average"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Outside(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Average(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "xychart",
+      "title": "Average speed",
+      "description": "Average speed of the whole drive including stops. Slow city drives and fast motorway drives both cost more.",
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), q as (select convert_km(v::numeric, '$length_unit') as xv, kwh * 1000 / convert_km(km, '$length_unit') as c, kwh, km from fit where true), bn as (select round(xv / 10) * 10 as b, sum(kwh) * 1000 / convert_km(sum(km), '$length_unit') as m, count(*) n from q group by 1)\nselect xv as \"Speed_${length_unit}\", c as \"One drive_${length_unit}\", null::numeric as \"Average_${length_unit}\", null::bigint as \"Drives\" from (select * from q order by random() limit 1500) s\nunion all select b, null, m, n from bn where n >= 5 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 4
+            },
+            "pointShape": "circle",
+            "lineWidth": 2,
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Speed_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitykmh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Speed_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitymph"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One drive_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One drive"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One drive_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One drive"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^One drive(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Consumption"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Average(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "lines"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 70
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Consumption"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Speed(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Average speed"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "name": {
+              "fixed": "One drive"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Speed(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^One drive(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          },
+          {
+            "name": {
+              "fixed": "Average"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Speed(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Average(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "xychart",
+      "title": "Trip length",
+      "description": "Short drives pay the start energy (heating the cabin and battery) over a small distance. Drives over 200 units are not drawn.",
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), q as (select convert_km(km, '$length_unit') as xv, kwh * 1000 / convert_km(km, '$length_unit') as c, kwh, km from fit where km < 200), bn as (select case when xv < 20 then round(xv / 5) * 5 when xv < 60 then round(xv / 10) * 10 else round(xv / 40) * 40 end as b, sum(kwh) * 1000 / convert_km(sum(km), '$length_unit') as m, count(*) n from q group by 1)\nselect xv as \"Length_${length_unit}\", c as \"One drive_${length_unit}\", null::numeric as \"Average_${length_unit}\", null::bigint as \"Drives\" from (select * from q order by random() limit 1500) s\nunion all select b, null, m, n from bn where n >= 5 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 4
+            },
+            "pointShape": "circle",
+            "lineWidth": 2,
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Length_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Length"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Length_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Length"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One drive_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One drive"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One drive_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One drive"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^One drive(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Consumption"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Average(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "lines"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 70
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Consumption"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Length(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Trip length"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "name": {
+              "fixed": "One drive"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Length(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^One drive(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          },
+          {
+            "name": {
+              "fixed": "Average"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Length(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Average(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "row",
+      "title": "Combinations and time",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Consumption by temperature and speed",
+      "description": "Columns are average speed of the drive in your unit. A cell needs 3 drives. Darker or stronger colour means higher consumption.",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), q as (select floor(convert_celsius(t, '$temp_unit') / case when '$temp_unit' = 'F' then 10 else 5 end) * case when '$temp_unit' = 'F' then 10 else 5 end as tb, convert_km(v::numeric, '$length_unit') as s, kwh, convert_km(km, '$length_unit') as d from fit)\nselect tb || ' to ' || tb + case when '$temp_unit' = 'F' then 10 else 5 end || ' °$temp_unit' as \"Outside\", case when count(*) filter (where s >= 0 and s < 30) >= 3 then sum(kwh) filter (where s >= 0 and s < 30) * 1000 / sum(d) filter (where s >= 0 and s < 30) end as \"under 30_${length_unit}\" , case when count(*) filter (where s >= 30 and s < 50) >= 3 then sum(kwh) filter (where s >= 30 and s < 50) * 1000 / sum(d) filter (where s >= 30 and s < 50) end as \"30-50_${length_unit}\" , case when count(*) filter (where s >= 50 and s < 70) >= 3 then sum(kwh) filter (where s >= 50 and s < 70) * 1000 / sum(d) filter (where s >= 50 and s < 70) end as \"50-70_${length_unit}\" , case when count(*) filter (where s >= 70 and s < 90) >= 3 then sum(kwh) filter (where s >= 70 and s < 90) * 1000 / sum(d) filter (where s >= 70 and s < 90) end as \"70-90_${length_unit}\" , case when count(*) filter (where s >= 90 and s < 999) >= 3 then sum(kwh) filter (where s >= 90 and s < 999) * 1000 / sum(d) filter (where s >= 90 and s < 999) end as \"over 90_${length_unit}\" , count(*)::text as \"Drives\" from q group by tb order by tb desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "under 30_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "under 30"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "under 30_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "under 30"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "30-50_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "30-50"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "30-50_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "30-50"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "50-70_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "50-70"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "50-70_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "50-70"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "70-90_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "70-90"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "70-90_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "70-90"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "over 90_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "over 90"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "over 90_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "over 90"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 88
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Each month: real and corrected for weather, speed and climb",
+      "description": "Corrected = average consumption × (real / expected). A rise of the corrected line is a real change, for example new tyres, a roof box or brakes. Months with fewer than 5 drives are left out.",
+      "gridPos": {
+        "x": 12,
+        "y": 30,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), m as (select date_trunc('month', timezone('$__timezone', timezone('UTC', start_date))) mo, sum(kwh) * 1000 / convert_km(sum(km), '$length_unit') c, sum(kwh) * 1000 / sum(exp_wh) r, count(*) n from fit group by 1),\na as (select sum(kwh) * 1000 / convert_km(sum(km), '$length_unit') c from fit)\nselect timezone('$__timezone', mo) as time, m.c as \"Real_${length_unit}\", r * a.c as \"Corrected_${length_unit}\" from m cross join a where n >= 5 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Real_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Real"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Real_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Real"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Corrected_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Corrected"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Corrected_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Corrected"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "barchart",
+      "title": "Energy by road speed",
+      "description": "From sampled motor power and speed at one moment, with recuperation subtracted. Low speeds include energy for accelerating. This measure is usually somewhat lower than consumption from rated range, because power is rounded and heating before a drive is missing. Use it for the shape.",
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with p as (select width_bucket(convert_km(speed::numeric, '$length_unit'), 0, 140, 14) as b, sum(power) pw, sum(convert_km(speed::numeric, '$length_unit')) sp, count(*) n\n  from positions where car_id = $car_id and ideal_battery_range_km is not null and drive_id is not null and speed > 0 and $__timeFilter(date) group by 1)\nselect (b - 1) * 10 || case when b > 14 then '+' else '-' || b * 10 end as \"Speed\", pw::numeric * 1000 / sp as \"Net energy per distance_${length_unit}\" from p where n >= 50 order by b"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "Consumption",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net energy per distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Net energy per distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net energy per distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Net energy per distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Speed",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 50,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Drives that differ most from the expected consumption",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "Better than expected",
+      "description": "Drives of 10 km or more. Possible reasons: tail wind, slow traffic, warm battery at the start.",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n) select extract(epoch from f.start_date) * 1000 as \"start_ts\", extract(epoch from f.end_date) * 1000 as \"end_ts\", f.id as \"drive_id\", timezone('UTC', f.start_date) as \"Start\", coalesce(eg.name, nullif(btrim(concat(coalesce(ea.name, btrim(concat(ea.road, ' ', ea.house_number))), ', ', ea.city), ', '), ''), 'unknown') as \"To\",\n  convert_km(f.km, '$length_unit') as \"Distance_${length_unit}\", f.kwh * 1000 / convert_km(f.km, '$length_unit') as \"Real_${length_unit}\", f.exp_wh::numeric / convert_km(f.km, '$length_unit') as \"Expected_${length_unit}\", (f.kwh * 1000 / f.exp_wh - 1) * 100 as \"Difference\" from fit f left join addresses sa on sa.id = f.start_address_id left join addresses ea on ea.id = f.end_address_id left join geofences sg on sg.id = f.start_geofence_id left join geofences eg on eg.id = f.end_geofence_id where f.km >= 10 and f.exp_wh > 0 order by f.kwh * 1000 / f.exp_wh asc limit 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "drive_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Drive Details",
+                    "url": "/d/zm7wN6Zgz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}&var-drive_id=${__data.fields.drive_id.numeric}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Real_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Real"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Real_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Real"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Expected"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Expected"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Difference"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Worse than expected",
+      "description": "Drives of 10 km or more. Possible reasons: head wind, rain, snow, roof load, open windows, many stops.",
+      "gridPos": {
+        "x": 12,
+        "y": 50,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n) select extract(epoch from f.start_date) * 1000 as \"start_ts\", extract(epoch from f.end_date) * 1000 as \"end_ts\", f.id as \"drive_id\", timezone('UTC', f.start_date) as \"Start\", coalesce(eg.name, nullif(btrim(concat(coalesce(ea.name, btrim(concat(ea.road, ' ', ea.house_number))), ', ', ea.city), ', '), ''), 'unknown') as \"To\",\n  convert_km(f.km, '$length_unit') as \"Distance_${length_unit}\", f.kwh * 1000 / convert_km(f.km, '$length_unit') as \"Real_${length_unit}\", f.exp_wh::numeric / convert_km(f.km, '$length_unit') as \"Expected_${length_unit}\", (f.kwh * 1000 / f.exp_wh - 1) * 100 as \"Difference\" from fit f left join addresses sa on sa.id = f.start_address_id left join addresses ea on ea.id = f.end_address_id left join geofences sg on sg.id = f.start_geofence_id left join geofences eg on eg.id = f.end_geofence_id where f.km >= 10 and f.exp_wh > 0 order by f.kwh * 1000 / f.exp_wh desc limit 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "drive_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Drive Details",
+                    "url": "/d/zm7wN6Zgz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}&var-drive_id=${__data.fields.drive_id.numeric}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Real_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Real"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Real_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Real"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Expected"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Expected"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Difference"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}

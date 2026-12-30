@@ -1,0 +1,15 @@
+apiVersion: 1
+
+datasources:
+  - name: Demo data
+    uid: demo
+    type: grafana-postgresql-datasource
+    url: database:5432
+    user: demo
+    isDefault: true
+    secureJsonData:
+      password: demo
+    jsonData:
+      database: demo
+      sslmode: disable
+      postgresVersion: 1500

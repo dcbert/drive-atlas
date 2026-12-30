@@ -1,0 +1,1435 @@
+{
+  "uid": "drive-atlas-quality",
+  "title": "Data Quality",
+  "description": "Gaps and errors in the records, and which numbers they change.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Completeness",
+      "description": "Distance logged compares the odometer at the start of each drive with the end of the drive before. Jumps under 1 km are ignored.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), ov as (select (select count(*) from drives where car_id = $car_id and end_date is null and start_date < timezone('UTC', now()) - interval '1 day' and $__timeFilter(start_date)) od,\n  (select count(*) from charging_processes where car_id = $car_id and end_date is null and start_date < timezone('UTC', now()) - interval '3 days' and $__timeFilter(start_date)) oc,\n  (select count(*) from charging_processes where car_id = $car_id and cost is null and charge_energy_added > 0.01 and $__timeFilter(start_date)) nc, (select count(*) from charging_processes where car_id = $car_id and charge_energy_added > 0.01 and $__timeFilter(start_date)) ac,\n  (select sum(charge_energy_added) from charging_processes where car_id = $car_id and cost is null and $__timeFilter(start_date)) nce,\n  (select count(*) from charging_processes where car_id = $car_id and end_date is not null and coalesce(charge_energy_added, 0) <= 0.01 and $__timeFilter(start_date)) ec,\n  (select count(*) from drives where car_id = $car_id and end_date is not null and (start_address_id is null or end_address_id is null) and $__timeFilter(start_date)) na,\n  (select count(*) from drives where car_id = $car_id and end_date is not null and coalesce(distance, 0) <= 0 and $__timeFilter(start_date)) zd,\n  (select count(*) from (select d.*, lag(end_km) over (order by start_date) pk, lag(end_date) over (order by start_date) pe from drives d where car_id = $car_id and end_date is not null) q where start_km - pk >= 1 and $__timeFilter(start_date)) md, (select convert_km(sum(start_km - pk)::numeric, '$length_unit') from (select d.*, lag(end_km) over (order by start_date) pk, lag(end_date) over (order by start_date) pe from drives d where car_id = $car_id and end_date is not null) q where start_km - pk >= 1 and $__timeFilter(start_date)) mk,\n  (select count(*) from gaps where problem = 'missed charge') mc, (select count(*) from gaps where problem = 'range scale changed') sc, (select convert_km((max(end_km) - min(start_km))::numeric, '$length_unit') from drives where car_id = $car_id and end_date is not null and $__timeFilter(start_date)) odo) select 100 - mk / nullif(odo, 0) * 100 as \"Distance logged\", mk as \"Distance missing_${length_unit}\", 100 - nc::numeric / nullif(ac, 0) * 100 as \"Charges with cost\", mc as \"Missed charges\" from ov"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance logged"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance missing_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance missing"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance missing_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance missing"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges with cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Missed charges"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Distance logged|Distance missing)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Charges logged",
+      "description": "Distance logged compares the odometer at the start of each drive with the end of the drive before. Jumps under 1 km are ignored.",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance logged"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance missing_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance missing"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance missing_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance missing"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges with cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Missed charges"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Charges with cost|Missed charges)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "What is wrong and what it changes",
+      "description": "All counts follow the time range.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 15
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), ov as (select (select count(*) from drives where car_id = $car_id and end_date is null and start_date < timezone('UTC', now()) - interval '1 day' and $__timeFilter(start_date)) od,\n  (select count(*) from charging_processes where car_id = $car_id and end_date is null and start_date < timezone('UTC', now()) - interval '3 days' and $__timeFilter(start_date)) oc,\n  (select count(*) from charging_processes where car_id = $car_id and cost is null and charge_energy_added > 0.01 and $__timeFilter(start_date)) nc, (select count(*) from charging_processes where car_id = $car_id and charge_energy_added > 0.01 and $__timeFilter(start_date)) ac,\n  (select sum(charge_energy_added) from charging_processes where car_id = $car_id and cost is null and $__timeFilter(start_date)) nce,\n  (select count(*) from charging_processes where car_id = $car_id and end_date is not null and coalesce(charge_energy_added, 0) <= 0.01 and $__timeFilter(start_date)) ec,\n  (select count(*) from drives where car_id = $car_id and end_date is not null and (start_address_id is null or end_address_id is null) and $__timeFilter(start_date)) na,\n  (select count(*) from drives where car_id = $car_id and end_date is not null and coalesce(distance, 0) <= 0 and $__timeFilter(start_date)) zd,\n  (select count(*) from (select d.*, lag(end_km) over (order by start_date) pk, lag(end_date) over (order by start_date) pe from drives d where car_id = $car_id and end_date is not null) q where start_km - pk >= 1 and $__timeFilter(start_date)) md, (select convert_km(sum(start_km - pk)::numeric, '$length_unit') from (select d.*, lag(end_km) over (order by start_date) pk, lag(end_date) over (order by start_date) pe from drives d where car_id = $car_id and end_date is not null) q where start_km - pk >= 1 and $__timeFilter(start_date)) mk,\n  (select count(*) from gaps where problem = 'missed charge') mc, (select count(*) from gaps where problem = 'range scale changed') sc, (select convert_km((max(end_km) - min(start_km))::numeric, '$length_unit') from drives where car_id = $car_id and end_date is not null and $__timeFilter(start_date)) odo), r(o, problem, n, effect, repair) as (\n select 1, 'Charges without a cost', nc, 'Cost numbers miss ' || coalesce(round(nce), 0) || ' kWh. The stock pages count them as nothing, so cost per distance is too low.', 'Open the charge in the logger and enter the cost, or give the geofence a price per kWh. Or use an estimate price in Charging and Cost.' from ov\n union all select 2, 'Drives never closed', od, 'Distance and energy of these drives are missing everywhere.', 'See \"Manually fixing data\" in the documentation of the logger. Make a backup first.' from ov\n union all select 3, 'Charges never closed', oc, 'Energy and cost of these charges are missing.', 'See \"Manually fixing data\" in the documentation of the logger. Make a backup first.' from ov\n union all select 4, 'Odometer jumps between drives (1 km or more)', md, 'Distance is too low by ' || coalesce(round(mk), 0) || ' $length_unit, and the energy of these drives is missing.', 'Cannot be repaired. Usual cause: the logger or the car was offline.' from ov\n union all select 5, 'Range went up without a charge record', mc, 'Energy charged and cost are too low.', 'Cannot be repaired. Usual cause: the logger was offline during the charge.' from ov\n union all select 6, 'Range scale changed by the car', sc, 'Rated range before and after do not compare. Stock pages show a false battery loss and a wrong consumption.', 'Nothing to repair. Drive Atlas pages correct for it.' from ov\n union all select 7, 'Finished charges with no energy', ec, 'Counted as charges in some stock numbers, not here.', 'Normal when a cable is connected and nothing is charged.' from ov\n union all select 8, 'Drives with no distance', zd, 'Raise the number of drives, no effect on distance.', 'Normal when the car is only moved a little.' from ov\n union all select 9, 'Drives without an address', na, 'Missing in places, routes and cities.', 'The logger tries again by itself.' from ov)\nselect case when n = 0 then 'OK' when o <= 5 then 'Check' else 'Info' end as \"Status\", n as \"Records\", problem as \"Problem\", effect as \"Effect\", repair as \"What to do\" from r order by n = 0, o"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OK": {
+                        "text": "✓ OK",
+                        "color": "#0aac23",
+                        "index": 0
+                      },
+                      "Check": {
+                        "text": "! Check",
+                        "color": "#c27c00",
+                        "index": 1
+                      },
+                      "Alert": {
+                        "text": "✕ Alert",
+                        "color": "#dc3c3d",
+                        "index": 2
+                      },
+                      "Info": {
+                        "text": "i Info",
+                        "color": "text",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Records"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Problem"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 200
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Effect"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 300
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What to do"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 300
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "row",
+      "title": "Details",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Records to look at",
+      "description": "Click the start to open the Timeline of that period. The newest 200.",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), r as (\n select 'Drive never closed' p, start_date s, start_date + interval '1 day' e, 'Drive ' || id::text x from drives where car_id = $car_id and end_date is null and start_date < timezone('UTC', now()) - interval '1 day' and $__timeFilter(start_date)\n union all select 'Charge never closed', start_date, start_date + interval '1 day', 'Charge ' || id::text from charging_processes where car_id = $car_id and end_date is null and start_date < timezone('UTC', now()) - interval '3 days' and $__timeFilter(start_date)\n union all select 'Odometer jump', pe, start_date, round(convert_km((start_km - pk)::numeric, '$length_unit')) || ' $length_unit not logged' from (select d.*, lag(end_km) over (order by start_date) pk, lag(end_date) over (order by start_date) pe from drives d where car_id = $car_id and end_date is not null) q where start_km - pk >= 1 and $__timeFilter(start_date)\n union all select case problem when 'missed charge' then 'Charge not logged' else 'Range scale changed' end, gs, ge, case problem when 'missed charge' then 'Battery ' || coalesce(b0::text, '?') || ' to ' || coalesce(b1::text, '?') || ' %' else 'Range ' || round(convert_km(r0, '$length_unit')) || ' to ' || round(convert_km(r1, '$length_unit')) || ' $length_unit at ' || b0 || ' to ' || b1 || ' %' end from gaps where problem in ('missed charge', 'range scale changed'))\nselect extract(epoch from s) * 1000 as \"start_ts\", extract(epoch from e) * 1000 as \"end_ts\", timezone('UTC', s) as \"From\", timezone('UTC', e) as \"To\", p as \"Problem\", x as \"Detail\" from r order by s desc limit 200"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Timeline",
+                    "url": "/d/SUBgwtigz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Problem"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Detail"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 200
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Charges with and without cost",
+      "description": "Number of charges per month.",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select timezone('$__timezone', date_trunc('month', timezone('$__timezone', timezone('UTC', start_date)))) as time, count(cost) as \"With cost\", count(*) - count(cost) as \"Without cost\" from charging_processes where car_id = $car_id and charge_energy_added > 0.01 and $__timeFilter(start_date) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "With cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Without cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Energy per rated distance found in each charge",
+      "description": "Energy added divided by the gain of rated range. A step means that the car changed its range scale. The logger uses one fixed value for all dates.",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n) select timezone('UTC', k.ts) as time, k.c * 1000 / convert_km(1, '$length_unit') as \"One charge_${length_unit}\", (select kwh_km from kcal where k.ts > t0 and k.ts <= t1) * 1000 / convert_km(1, '$length_unit') as \"Used in Drive Atlas_${length_unit}\", (select efficiency from cars where id = $car_id) * 1000 / convert_km(1, '$length_unit') as \"Fixed value of the logger_${length_unit}\" from k_raw k where $__timeFilter(k.ts) order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisLabel": "Energy"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One charge_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One charge"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One charge_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "One charge"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used in Drive Atlas_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Used in Drive Atlas"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used in Drive Atlas_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Used in Drive Atlas"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fixed value of the logger_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Fixed value of the logger"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fixed value of the logger_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Fixed value of the logger"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Longest times without contact",
+      "description": "State offline: the logger could not reach the car. Normal in underground parking or deep sleep.",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with s as (select start_date, coalesce(end_date, timezone('UTC', now())) e from states where car_id = $car_id and state = 'offline' and $__timeFilter(start_date))\nselect extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from e) * 1000 as \"end_ts\", timezone('UTC', start_date) as \"From\", timezone('UTC', e) as \"To\", extract(epoch from e - start_date) / 3600 as \"Hours\" from s order by e - start_date desc limit 25"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hours"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: h"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}

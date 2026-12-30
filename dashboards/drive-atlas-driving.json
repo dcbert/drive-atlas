@@ -1,0 +1,2834 @@
+{
+  "uid": "drive-atlas-driving",
+  "title": "Driving Patterns",
+  "description": "When, how long, where to, and how the car is driven.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Use",
+      "description": "Finished drives with a distance above 0. Days with a drive counts from the first drive in the logger if the time range starts earlier.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select count(*) as \"Drives\", convert_km(sum(distance)::numeric, '$length_unit') as \"Distance_${length_unit}\", sum(duration_min) / 60.0 as \"Time driving\", count(distinct (timezone('$__timezone', timezone('UTC', start_date)))::date)::numeric / nullif(greatest(1, (select extract(epoch from least($__timeTo()::timestamptz, now()) - greatest($__timeFrom()::timestamptz, timezone('UTC', min(x.start_date)))) / 86400 from drives x where x.car_id = $car_id)), 0) * 100 as \"Days with a drive\" from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time driving"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: h"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days with a drive"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Drives|Distance)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Time on the road",
+      "description": "Finished drives with a distance above 0. Days with a drive counts from the first drive in the logger if the time range starts earlier.",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time driving"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: h"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days with a drive"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Time driving|Days with a drive)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Typical drive",
+      "description": "Median: half of the drives are shorter. Average speed includes stops.",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select percentile_cont(0.5) within group (order by convert_km(distance::numeric, '$length_unit')) as \"Median distance_${length_unit}\", percentile_cont(0.5) within group (order by duration_min) as \"Median time\", convert_km((sum(distance) / sum(duration_min) * 60)::numeric, '$length_unit') as \"Average speed_${length_unit}\", convert_km(max(speed_max)::numeric, '$length_unit') as \"Top speed_${length_unit}\" from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date) and duration_min > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Median distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Median distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average speed_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitykmh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average speed_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitymph"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Top speed_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Top speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitykmh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Top speed_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Top speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitymph"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Median distance|Median time)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Speed",
+      "description": "Median: half of the drives are shorter. Average speed includes stops.",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 4
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Median distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Median distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average speed_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitykmh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average speed_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitymph"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Top speed_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Top speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitykmh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Top speed_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Top speed"
+              },
+              {
+                "id": "unit",
+                "value": "velocitymph"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Average speed|Top speed)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "When",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Distance by weekday and hour",
+      "description": "Total distance by start time of the drive, in your time zone. Empty = never.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 13
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with h as (select extract(hour from timezone('$__timezone', timezone('UTC', start_date)))::int / 2 * 2 h, extract(isodow from timezone('$__timezone', timezone('UTC', start_date)))::int w, convert_km(sum(distance)::numeric, '$length_unit') km from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date) group by 1, 2)\nselect lpad(g::text, 2, '0') || '-' || lpad((g + 2)::text, 2, '0') as \"Hour\", sum(km) filter (where w = 1) as \"Mon_${length_unit}\", sum(km) filter (where w = 2) as \"Tue_${length_unit}\", sum(km) filter (where w = 3) as \"Wed_${length_unit}\", sum(km) filter (where w = 4) as \"Thu_${length_unit}\", sum(km) filter (where w = 5) as \"Fri_${length_unit}\", sum(km) filter (where w = 6) as \"Sat_${length_unit}\", sum(km) filter (where w = 7) as \"Sun_${length_unit}\" from generate_series(0, 22, 2) g left join h on h.h = g where exists (select 1 from h) group by g order by g"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hour"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mon_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mon"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mon_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mon"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tue_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tue"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tue_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tue"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wed_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wed"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wed_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wed"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Thu_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Thu"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Thu_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Thu"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fri_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Fri"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fri_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Fri"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sat_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sat"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sat_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sat"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sun_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sun"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sun_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sun"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 66
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Distance per month",
+      "description": "Sum of finished drives, by local start time.",
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 13
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select timezone('$__timezone', date_trunc('month', timezone('$__timezone', timezone('UTC', start_date)))) as time, convert_km(sum(distance) filter (where extract(isodow from timezone('$__timezone', timezone('UTC', start_date))) <= 5)::numeric, '$length_unit') as \"Monday to Friday_${length_unit}\", convert_km(sum(distance) filter (where extract(isodow from timezone('$__timezone', timezone('UTC', start_date))) > 5)::numeric, '$length_unit') as \"Weekend_${length_unit}\" from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monday to Friday_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Monday to Friday"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monday to Friday_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Monday to Friday"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Weekend_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Weekend"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Weekend_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Weekend"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Routes",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Frequent routes",
+      "description": "Same start and end name, 3 drives or more. Names come from geofences or addresses, so one place with two addresses gives two routes. Geofences in the logger fix this.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 14,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), r as (select d.*, coalesce(sg.name, nullif(btrim(concat(coalesce(sa.name, btrim(concat(sa.road, ' ', sa.house_number))), ', ', sa.city), ', '), ''), 'unknown') as f, coalesce(eg.name, nullif(btrim(concat(coalesce(ea.name, btrim(concat(ea.road, ' ', ea.house_number))), ', ', ea.city), ', '), ''), 'unknown') as t from drives d left join addresses sa on sa.id = d.start_address_id left join addresses ea on ea.id = d.end_address_id left join geofences sg on sg.id = d.start_geofence_id left join geofences eg on eg.id = d.end_geofence_id where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date)), pr as (select * from r where f <> t), k as (select pr.*, (start_${preferred_range}_range_km - end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) kwh from pr join cars on cars.id = pr.car_id left join kcal k on pr.start_date > k.t0 and pr.start_date <= k.t1)\nselect f as \"From\", t as \"To\", count(*) as \"Drives\", percentile_cont(0.5) within group (order by convert_km(distance::numeric, '$length_unit')) as \"Distance_${length_unit}\", percentile_cont(0.5) within group (order by duration_min) as \"Median time\", percentile_cont(0.1) within group (order by duration_min) as \"Fast (P10)\", percentile_cont(0.9) within group (order by duration_min) as \"Slow (P90)\",\n  sum(kwh) * 1000 / nullif(convert_km(sum(distance)::numeric, '$length_unit'), 0) as \"Consumption_${length_unit}\" from k group by 1, 2 having count(*) >= 3 order by 3 desc limit 15"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fast (P10)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow (P90)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Main route: time by start hour",
+      "description": "Median time on the route of 5 km or more that you drive most, in both directions. It shows what traffic costs at each hour. Hours with 2 drives or more.",
+      "gridPos": {
+        "x": 14,
+        "y": 20,
+        "w": 10,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with r as (select d.*, coalesce(sg.name, nullif(btrim(concat(coalesce(sa.name, btrim(concat(sa.road, ' ', sa.house_number))), ', ', sa.city), ', '), ''), 'unknown') as f, coalesce(eg.name, nullif(btrim(concat(coalesce(ea.name, btrim(concat(ea.road, ' ', ea.house_number))), ', ', ea.city), ', '), ''), 'unknown') as t from drives d left join addresses sa on sa.id = d.start_address_id left join addresses ea on ea.id = d.end_address_id left join geofences sg on sg.id = d.start_geofence_id left join geofences eg on eg.id = d.end_geofence_id where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date)), pr as (select * from r where f <> t), top_ as (select least(f, t) x, greatest(f, t) y, mode() within group (order by f) f0 from pr where distance >= 5 group by 1, 2 order by count(*) desc limit 1), q as (select extract(hour from timezone('$__timezone', timezone('UTC', start_date)))::int h, duration_min m, f = f0 as there from pr join top_ on least(f, t) = x and greatest(f, t) = y)\nselect lpad(h::text, 2, '0') as \"Hour\", case when count(*) filter (where there) >= 2 then percentile_cont(0.5) within group (order by m) filter (where there) end as \"One way\", case when count(*) filter (where not there) >= 2 then percentile_cont(0.5) within group (order by m) filter (where not there) end as \"Way back\" from q group by h having greatest(count(*) filter (where there), count(*) filter (where not there)) >= 2 order by h"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "Minutes",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "One way"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Way back"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Hour",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 24,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "How",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Power",
+      "description": "Energy won back = recuperated power divided by driving power, from samples. Braking losses are already subtracted by the car.",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with p as (select sum(power) filter (where power < 0) r, sum(power) filter (where power > 0) d from positions where car_id = $car_id and ideal_battery_range_km is not null and drive_id is not null and $__timeFilter(date)), m as (select max(power_max) a, min(power_min) b, sum(ascent) c from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date))\nselect -r::numeric / nullif(d, 0) * 100 as \"Energy won back\", m.a as \"Highest power\", -m.b as \"Highest recuperation\", convert_m(m.c::float8, case when '$length_unit' = 'mi' then 'ft' else 'm' end) as \"Total climb_${length_unit}\" from p, m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy won back"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest power"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest recuperation"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total climb_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Total climb"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: m"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total climb_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Total climb"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: ft"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Energy won back|Highest power)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Recuperation and climb",
+      "description": "Energy won back = recuperated power divided by driving power, from samples. Braking losses are already subtracted by the car.",
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 13
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy won back"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest power"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest recuperation"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total climb_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Total climb"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: m"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total climb_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Total climb"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: ft"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Highest recuperation|Total climb)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "barchart",
+      "title": "Drives by distance",
+      "description": "Many short drives make a small part of the distance but cost more energy per distance.",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with b as (select width_bucket(convert_km(distance::numeric, '$length_unit'), array[2, 5, 10, 20, 50, 100, 200]::numeric[]) b, count(*) n, convert_km(sum(distance)::numeric, '$length_unit') s from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date) group by 1)\nselect (array['0-2','2-5','5-10','10-20','20-50','50-100','100-200','200+'])[b + 1] as \"Distance\", n / sum(n) over () * 100 as \"Share of drives\", s / sum(s) over () * 100 as \"Share of distance\" from b order by b"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of distance"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Distance",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 52,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "barchart",
+      "title": "Time by speed",
+      "description": "Share of driving time from samples of the full vehicle record. 0-10 includes standing in traffic.",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with b as (select least(floor(convert_km(speed::numeric, '$length_unit') / 10) * 10, 130)::int b, count(*) n from positions where car_id = $car_id and ideal_battery_range_km is not null and drive_id is not null and $__timeFilter(date) and speed is not null group by 1) select case when b = 130 then '130+' else b || '-' || b + 10 end as \"Speed\", n / sum(n) over () * 100 as \"Share of time\" from b order by b"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Speed",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 48,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "barchart",
+      "title": "Time by motor power",
+      "description": "Labels show the lower end of each step of 10 kW. Negative power is recuperation.",
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with b as (select greatest(least(floor(power / 10.0) * 10, 100), -50)::int b, count(*) n from positions where car_id = $car_id and ideal_battery_range_km is not null and drive_id is not null and $__timeFilter(date) and power is not null group by 1) select case when b = 100 then '100+' when b = -50 then '< -40' else b::text end as \"Power (kW)\", n / sum(n) over () * 100 as \"Share of time\" from b order by b"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Power (kW)",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 36,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}

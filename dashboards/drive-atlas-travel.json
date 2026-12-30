@@ -1,0 +1,2263 @@
+{
+  "uid": "drive-atlas-travel",
+  "title": "Travel and Records",
+  "description": "Map, places, records and this year against last year.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Map",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "geomap",
+      "title": "Where the car has been",
+      "description": "Blue dots: route points, evenly thinned out to at most 6000. Orange: places with arrivals, larger = more arrivals. Map tiles come from OpenStreetMap, like in the stock dashboards.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 16
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with p as (select date, latitude, longitude, row_number() over (order by date) i, count(*) over () c from positions where car_id = $car_id and ideal_battery_range_km is not null and drive_id is not null and $__timeFilter(date))\nselect latitude, longitude from p where i % greatest(1, ceil(c / 6000.0)::int) = 0 order by date"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with v as (select end_address_id, end_geofence_id, count(*) n, max(d.end_date) l from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date) group by 1, 2)\nselect coalesce(g.name, nullif(btrim(concat(coalesce(a.name, btrim(concat(a.road, ' ', a.house_number))), ', ', a.city), ', '), ''), 'unknown') as \"Place\", avg(coalesce(g.latitude, a.latitude)) as latitude, avg(coalesce(g.longitude, a.longitude)) as longitude, sum(v.n) as \"Arrivals\", timezone('UTC', max(l)) as \"Last visit\" from v left join addresses a on a.id = v.end_address_id left join geofences g on g.id = v.end_geofence_id group by 1 having avg(coalesce(g.latitude, a.latitude)) is not null order by 4 desc limit 400"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Arrivals"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last visit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "basemap": {
+          "config": {},
+          "name": "Layer 0",
+          "type": "osm-standard"
+        },
+        "controls": {
+          "mouseWheelZoom": false,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": true,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "#338ced"
+                },
+                "opacity": 0.75,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "fixed": 2,
+                  "max": 15,
+                  "min": 2
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "name": "Route",
+            "tooltip": false,
+            "type": "markers"
+          },
+          {
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "fixed": "#e76624"
+                },
+                "opacity": 0.75,
+                "rotation": {
+                  "fixed": 0,
+                  "max": 360,
+                  "min": -360,
+                  "mode": "mod"
+                },
+                "size": {
+                  "field": "Arrivals",
+                  "fixed": 5,
+                  "max": 16,
+                  "min": 4
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                }
+              }
+            },
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            },
+            "location": {
+              "latitude": "latitude",
+              "longitude": "longitude",
+              "mode": "coords"
+            },
+            "name": "Places",
+            "tooltip": true,
+            "type": "markers"
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lat": 0,
+          "lon": 0,
+          "zoom": 15,
+          "padding": 5
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "row",
+      "title": "This year against last year: not affected by the time range",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Year in review",
+      "description": "Last year to date ends at the same day and time, so the two compare. Recorded cost has gaps, see Data Quality.",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), n as (select timezone('$__timezone', now()) t), y as (select extract(year from t)::int y, date_trunc('year', t) ys, t from n),\ndr as (select d.*, timezone('$__timezone', timezone('UTC', d.start_date)) l, (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) kwh from drives d join cars on cars.id = d.car_id left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1 where d.car_id = $car_id and d.end_date is not null and d.distance > 0),\np(i, f, t) as (select 1, ys, y.t from y union all select 2, ys - interval '1 year', y.t - interval '1 year' from y union all select 3, ys - interval '1 year', ys from y),\na as (select i, count(*)::numeric n, convert_km(sum(distance)::numeric, '$length_unit') km, sum(duration_min) / 60.0 h, sum(kwh) * 1000 / nullif(convert_km(sum(distance)::numeric, '$length_unit'), 0) c, count(distinct l::date)::numeric dd, convert_km(max(distance)::numeric, '$length_unit') mx, count(distinct end_address_id)::numeric pl from p join dr on l >= f and l < p.t group by i),\nc as (select i, count(*)::numeric n, sum(charge_energy_added) e, sum(cost) co from p join charging_processes cp on cp.car_id = $car_id and cp.charge_energy_added > 0.01 and timezone('$__timezone', timezone('UTC', cp.start_date)) >= f and timezone('$__timezone', timezone('UTC', cp.start_date)) < p.t group by i),\ns(o, name, i, v) as (select 1, 'Distance ($length_unit)', i, km from a union all select 2, 'Drives', i, n from a union all select 3, 'Hours driving', i, h from a union all select 4, 'Days with a drive', i, dd from a union all select 5, 'Longest drive ($length_unit)', i, mx from a union all select 6, 'Different destinations', i, pl from a union all select 7, 'Consumption (Wh/$length_unit)', i, c from a union all select 8, 'Charges', i, n from c union all select 9, 'Energy charged (kWh)', i, e from c union all select 10, 'Recorded cost', i, co from c)\nselect name as \"Measure\", max(v) filter (where i = 1) as \"This year\", max(v) filter (where i = 2) as \"Last year to date\", (max(v) filter (where i = 1) / nullif(max(v) filter (where i = 2), 0) - 1) * 100 as \"Change\", max(v) filter (where i = 3) as \"Last year, all\" from s group by o, name order by o"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Measure"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "This year"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last year to date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last year, all"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 136
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "trend",
+      "title": "Distance through the year",
+      "description": "Running total since 1 January.",
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with d as (select extract(year from timezone('$__timezone', timezone('UTC', start_date)))::int y, extract(doy from timezone('$__timezone', timezone('UTC', start_date)))::int dd, sum(distance)::numeric km from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 group by 1, 2), n as (select extract(year from timezone('$__timezone', now()))::int y, extract(doy from timezone('$__timezone', now()))::int dd),\ng as (select generate_series(1, 366, 5) dd)\nselect g.dd as \"Day of year\", case when g.dd <= n.dd + 4 then convert_km((select sum(km) from d where d.y = n.y and d.dd <= g.dd), '$length_unit') end as \"This year_${length_unit}\", convert_km((select sum(km) from d where d.y = n.y - 1 and d.dd <= g.dd), '$length_unit') as \"Last year_${length_unit}\", convert_km((select sum(km) from d where d.y = n.y - 2 and d.dd <= g.dd), '$length_unit') as \"Two years ago_${length_unit}\" from g, n order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day of year"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Day of year"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "This year_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "This year"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "This year_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "This year"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last year_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last year"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last year_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last year"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Two years ago_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Two years ago"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Two years ago_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Two years ago"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Day of year",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Distance by month and year",
+      "description": "All years in the logger. Empty = no drives logged.",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with m as (select extract(year from timezone('$__timezone', timezone('UTC', start_date)))::int y, extract(month from timezone('$__timezone', timezone('UTC', start_date)))::int m, convert_km(sum(distance)::numeric, '$length_unit') km from drives d where d.car_id = $car_id and d.end_date is not null and d.distance > 0 group by 1, 2)\nselect y::text as \"Year\", sum(km) filter (where m = 1) as \"Jan_${length_unit}\", sum(km) filter (where m = 2) as \"Feb_${length_unit}\", sum(km) filter (where m = 3) as \"Mar_${length_unit}\", sum(km) filter (where m = 4) as \"Apr_${length_unit}\", sum(km) filter (where m = 5) as \"May_${length_unit}\", sum(km) filter (where m = 6) as \"Jun_${length_unit}\", sum(km) filter (where m = 7) as \"Jul_${length_unit}\", sum(km) filter (where m = 8) as \"Aug_${length_unit}\", sum(km) filter (where m = 9) as \"Sep_${length_unit}\", sum(km) filter (where m = 10) as \"Oct_${length_unit}\", sum(km) filter (where m = 11) as \"Nov_${length_unit}\", sum(km) filter (where m = 12) as \"Dec_${length_unit}\", round(sum(km))::text || ' $length_unit' as \"Total\" from m group by y order by y desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Year"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Jan_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Jan"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Jan_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Jan"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Feb_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Feb"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Feb_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Feb"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mar_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mar"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mar_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mar"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Apr_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Apr"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Apr_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Apr"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "May_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "May"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "May_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "May"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Jun_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Jun"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Jun_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Jun"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Jul_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Jul"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Jul_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Jul"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Aug_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Aug"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Aug_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Aug"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sep_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sep"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sep_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sep"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Oct_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Oct"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Oct_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Oct"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Nov_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Nov"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Nov_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Nov"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dec_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Dec"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dec_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Dec"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-blues"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 60
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "Records in the time range",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Drive records",
+      "description": "Click the date to open the drive.",
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 14,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with dd as (select d.*, coalesce(sg.name, nullif(btrim(concat(coalesce(sa.name, btrim(concat(sa.road, ' ', sa.house_number))), ', ', sa.city), ', '), ''), 'unknown') f, coalesce(eg.name, nullif(btrim(concat(coalesce(ea.name, btrim(concat(ea.road, ' ', ea.house_number))), ', ', ea.city), ', '), ''), 'unknown') g from drives d left join addresses sa on sa.id = d.start_address_id left join addresses ea on ea.id = d.end_address_id left join geofences sg on sg.id = d.start_geofence_id left join geofences eg on eg.id = d.end_geofence_id where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and $__timeFilter(d.start_date)) (select 0 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Longest drive' as \"Record\", round(convert_km(distance::numeric, '$length_unit')) || ' ' || '$length_unit' as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where true order by distance desc limit 1) union all (select 1 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Longest time at the wheel' as \"Record\", duration_min / 60 || ' h ' || duration_min % 60 || ' min' as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where true order by duration_min desc limit 1) union all (select 2 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Highest speed' as \"Record\", round(convert_km(speed_max::numeric, '$length_unit')) || case when '$length_unit' = 'mi' then ' mph' else ' km/h' end as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where speed_max is not null order by speed_max desc limit 1) union all (select 3 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Highest average speed (20 km or more)' as \"Record\", round(convert_km((distance / duration_min * 60)::numeric, '$length_unit')) || case when '$length_unit' = 'mi' then ' mph' else ' km/h' end as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where distance >= 20 and duration_min > 0 order by distance / duration_min desc limit 1) union all (select 4 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Highest motor power' as \"Record\", power_max || ' kW' as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where power_max is not null order by power_max desc limit 1) union all (select 5 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Strongest recuperation' as \"Record\", -power_min || ' kW' as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where power_min is not null order by power_min asc limit 1) union all (select 6 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Most climb in one drive' as \"Record\", round(convert_m(ascent::float8, case when '$length_unit' = 'mi' then 'ft' else 'm' end)) || case when '$length_unit' = 'mi' then ' ft' else ' m' end as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where ascent is not null order by ascent desc limit 1) union all (select 7 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Coldest drive' as \"Record\", round(convert_celsius(outside_temp_avg, '$temp_unit')) || ' °$temp_unit' as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where outside_temp_avg is not null order by outside_temp_avg asc limit 1) union all (select 8 as \"o\", extract(epoch from start_date) * 1000 as \"start_ts\", extract(epoch from end_date) * 1000 as \"end_ts\", id as \"drive_id\", 'Hottest drive' as \"Record\", round(convert_celsius(outside_temp_avg, '$temp_unit')) || ' °$temp_unit' as \"Value\", timezone('UTC', start_date) as \"Date\", f as \"From\", g as \"To\" from dd where outside_temp_avg is not null order by outside_temp_avg desc limit 1) order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "o"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "drive_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Record"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Drive Details",
+                    "url": "/d/zm7wN6Zgz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}&var-drive_id=${__data.fields.drive_id.numeric}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Cities",
+      "description": "Arrivals in the time range. First visit looks at all history.",
+      "gridPos": {
+        "x": 14,
+        "y": 38,
+        "w": 10,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with v as (select a.city, a.country, d.end_date from drives d join addresses a on a.id = d.end_address_id where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and a.city is not null)\nselect city as \"City\", country as \"Country\", count(*) filter (where $__timeFilter(end_date)) as \"Arrivals\", timezone('UTC', min(end_date)) as \"First visit\", timezone('UTC', max(end_date)) as \"Last visit\" from v group by 1, 2 having count(*) filter (where $__timeFilter(end_date)) > 0 order by 3 desc limit 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "City"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Arrivals"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First visit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last visit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}

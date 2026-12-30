@@ -1,0 +1,88 @@
+name: drive-atlas-demo
+
+services:
+  database:
+    image: postgres:${POSTGRES_VERSION:-19.0-trixie}
+    environment: &database
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: demo
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "demo"]
+      interval: 2s
+      retries: 30
+    networks: [offline]
+
+  # Creates the tables and stops. The logger itself is never started.
+  schema:
+    image: teslamate/teslamate:${LOGGER_VERSION:-4.6.0}
+    command: ["true"]
+    environment:
+      DATABASE_HOST: database
+      DATABASE_USER: demo
+      DATABASE_PASS: demo
+      DATABASE_NAME: demo
+      ENCRYPTION_KEY: demo-only
+      DISABLE_MQTT: "true"
+    cap_drop: [all]
+    depends_on:
+      database: {condition: service_healthy}
+    networks: [offline]
+
+  generate:
+    image: python:3.13-slim-trixie
+    command: ["python", "/demo/generate.py", "--out", "/data"]
+    environment:
+      DEMO_END: ${DEMO_END:-}
+    volumes:
+      - ./generate.py:/demo/generate.py:ro
+      - data:/data
+    networks: [offline]
+
+  load:
+    image: postgres:${POSTGRES_VERSION:-19.0-trixie}
+    entrypoint: ["sh", "/demo/load.sh"]
+    environment:
+      PGHOST: database
+      PGUSER: demo
+      PGPASSWORD: demo
+      PGDATABASE: demo
+    volumes:
+      - ./load.sh:/demo/load.sh:ro
+      - data:/data:ro
+    depends_on:
+      schema: {condition: service_completed_successfully}
+      generate: {condition: service_completed_successfully}
+    networks: [offline]
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-13.3.4}
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-13900}:3000"
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ../dashboards:/dashboards:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 2s
+      retries: 60
+    depends_on:
+      load: {condition: service_completed_successfully}
+    networks: [offline, web]
+
+networks:
+  offline:
+    internal: true
+  web:
+
+volumes:
+  data:

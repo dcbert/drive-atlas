@@ -1,0 +1,2748 @@
+{
+  "uid": "drive-atlas-command",
+  "title": "Command Center",
+  "description": "The car now, the last days compared with the usual, and what needs attention.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "5m",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Now",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Vehicle",
+      "description": "State from the state log. Battery and range from the newest vehicle record.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with last_pos as (\n  (select date, battery_level, usable_battery_level, ${preferred_range}_battery_range_km as rng, outside_temp, inside_temp from positions\n   where car_id = $car_id and ideal_battery_range_km is not null order by date desc limit 1)\n  union all\n  (select c.date, c.battery_level, c.usable_battery_level, c.${preferred_range}_battery_range_km, c.outside_temp, null from charges c\n   where c.charging_process_id = (select id from charging_processes where car_id = $car_id order by start_date desc limit 1) order by c.date desc limit 1)\n  order by date desc limit 1\n), s as (select state::text st, start_date from states where car_id = $car_id order by start_date desc limit 1),\nc as (select end_date is null and start_date > timezone('UTC', now()) - interval '3 days' as on_ from charging_processes where car_id = $car_id order by start_date desc limit 1),\nd as (select end_date is null and start_date > timezone('UTC', now()) - interval '1 day' as on_ from drives where car_id = $car_id order by start_date desc limit 1)\nselect case when (select on_ from d) then 'driving' when (select on_ from c) then 'charging' else s.st end as \"State\",\n  l.battery_level as \"Battery\", convert_km(l.rng, '$length_unit') as \"Rated range_${length_unit}\",\n  (select convert_km(odometer::numeric, '$length_unit') from positions where car_id = $car_id and ideal_battery_range_km is not null order by date desc limit 1) as \"Odometer_${length_unit}\"\nfrom last_pos l left join s on true"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "online": {
+                        "text": "awake"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rated range_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rated range"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rated range_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rated range"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(State|Battery)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Range and odometer",
+      "description": "State from the state log. Battery and range from the newest vehicle record.",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "online": {
+                        "text": "awake"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rated range_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rated range"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rated range_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rated range"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Rated range|Odometer)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Real range and conditions",
+      "description": "Range at recent use = energy in the battery now divided by the average consumption of the last 30 days. It is an estimate: weather and speed change it.",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive last_pos as (\n  (select date, battery_level, usable_battery_level, ${preferred_range}_battery_range_km as rng, outside_temp, inside_temp from positions\n   where car_id = $car_id and ideal_battery_range_km is not null order by date desc limit 1)\n  union all\n  (select c.date, c.battery_level, c.usable_battery_level, c.${preferred_range}_battery_range_km, c.outside_temp, null from charges c\n   where c.charging_process_id = (select id from charging_processes where car_id = $car_id order by start_date desc limit 1) order by c.date desc limit 1)\n  order by date desc limit 1\n), k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and d.start_date > timezone('UTC', now()) - interval '30 days'\n), u as (select sum(kwh) / nullif(sum(km), 0) as c from drv)\nselect convert_km((l.rng * coalesce((select kwh_km from kcal where t1 = 'infinity'), (select efficiency from cars where id = $car_id)) / u.c)::numeric, '$length_unit') as \"Range at recent use_${length_unit}\",\n  u.c * 1000 / convert_km(1, '$length_unit') as \"Recent use_${length_unit}\",\n  convert_celsius(l.outside_temp, '$temp_unit') as \"Outside_${temp_unit}\",\n  (select split_part(version, ' ', 1) from updates where car_id = $car_id order by start_date desc limit 1) as \"Firmware\"\nfrom last_pos l cross join u"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at recent use_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at recent use_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Recent use_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Recent use_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "fahrenheit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Range at recent use|Recent use)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Weather and software",
+      "description": "Range at recent use = energy in the battery now divided by the average consumption of the last 30 days. It is an estimate: weather and speed change it.",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 4
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at recent use_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at recent use_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Recent use_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Recent use_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Recent use"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "fahrenheit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Outside|Firmware)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Compared with the usual",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Activity against the usual",
+      "description": "Usual = average of the 12 weeks before (today, 7 days) or the 6 blocks of 30 days before (30 days). Today is not finished yet, the usual value is for a full day.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 14,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), d0 as (\n  select d.start_date, d.distance::numeric km, (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) kwh, timezone('$__timezone', timezone('UTC', d.start_date)) l\n  from drives d join cars on cars.id = d.car_id left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.start_date > timezone('UTC', now()) - interval '220 days'\n), c0 as (select timezone('$__timezone', timezone('UTC', start_date)) l, charge_energy_added a from charging_processes where car_id = $car_id and charge_energy_added > 0.01 and start_date > timezone('UTC', now()) - interval '220 days'\n), n as (select timezone('$__timezone', now()) as t, date_trunc('day', timezone('$__timezone', now())) as d\n), per(o, name, f, bf, div) as (\n  select 1, 'Today', d, d - interval '84 days', 84.0 from n union all select 2, 'Last 7 days', d - interval '6 days', d - interval '90 days', 12.0 from n\n  union all select 3, 'Last 30 days', d - interval '29 days', d - interval '209 days', 6.0 from n\n), a as (\n  select o, name, div, (select sum(km) from d0 where l >= f) km, (select sum(kwh) from d0 where l >= f) kwh, (select count(*) from d0 where l >= f) n,\n    (select sum(km) from d0 where l >= bf and l < f) bkm, (select sum(kwh) from d0 where l >= bf and l < f) bkwh,\n    (select sum(a) from c0 where l >= f) c, (select sum(a) from c0 where l >= bf and l < f) bc from per\n)\nselect name as \"Period\", n as \"Drives\", convert_km(km, '$length_unit') as \"Distance_${length_unit}\", convert_km(bkm / div, '$length_unit') as \"Usual distance_${length_unit}\",\n  kwh * 1000 / nullif(convert_km(km, '$length_unit'), 0) as \"Consumption_${length_unit}\", bkwh * 1000 / nullif(convert_km(bkm, '$length_unit'), 0) as \"Usual consumption_${length_unit}\",\n  c as \"Charged\", bc / div as \"Usual charged\" from a order by o"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Period"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Drives"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Usual distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 136
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Usual distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 136
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual consumption_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Usual consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual consumption_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Usual consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charged"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual charged"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 128
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "trend",
+      "title": "Distance this month",
+      "description": "Running total of driven distance by day of the month.",
+      "gridPos": {
+        "x": 14,
+        "y": 6,
+        "w": 10,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with m as (select date_trunc('month', timezone('$__timezone', now())) m, extract(day from timezone('$__timezone', now()))::int today),\nd as (select date_trunc('month', timezone('$__timezone', timezone('UTC', start_date))) mo, extract(day from timezone('$__timezone', timezone('UTC', start_date)))::int dd, sum(distance)::numeric km from drives, m\n  where car_id = $car_id and start_date > now() - interval '8 months' group by 1, 2),\ng as (select generate_series(1, 31) dd)\nselect g.dd as \"Day\", case when g.dd <= m.today then convert_km(coalesce((select sum(km) from d where mo = m.m and d.dd <= g.dd), 0), '$length_unit') end as \"This month_${length_unit}\",\n  convert_km((select sum(km) from d where mo = m.m - interval '1 month' and d.dd <= g.dd), '$length_unit') as \"Last month_${length_unit}\",\n  convert_km((select sum(km) from d where mo < m.m and mo >= m.m - interval '6 months' and d.dd <= g.dd) / 6, '$length_unit') as \"Average of 6 months_${length_unit}\"\nfrom g cross join m order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Day of month"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "This month_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "This month"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "This month_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "This month"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last month_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last month"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last month_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last month"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average of 6 months_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average of 6 months"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average of 6 months_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Average of 6 months"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Day",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Needs attention",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Checks",
+      "description": "Rules are simple limits, not a diagnosis. Tyres: difference between wheels of 0.2 bar (check) or 0.3 bar (alert). Consumption: more than 15 % above the model of the Efficiency Lab. Standby: more than 1.5 times the 180 days before.",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and d.start_date > timezone('UTC', now()) - interval '1 year'\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and gs > timezone('UTC', now()) - interval '180 days'\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= 25\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(null::numeric, (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n),\nnowu as (select timezone('UTC', now()) t),\ntp as (select date, tpms_pressure_fl::numeric fl, tpms_pressure_fr::numeric fr, tpms_pressure_rl::numeric rl, tpms_pressure_rr::numeric rr from positions\n  where car_id = $car_id and ideal_battery_range_km is not null and tpms_pressure_fl is not null and tpms_pressure_fr is not null and tpms_pressure_rl is not null and tpms_pressure_rr is not null order by date desc limit 1),\ntpx as (select date, least(fl, fr, rl, rr) lo, greatest(fl, fr, rl, rr) hi, case least(fl, fr, rl, rr) when fl then 'front left' when fr then 'front right' when rl then 'rear left' else 'rear right' end wh from tp),\nex as (select sum(kwh) * 1000 a, sum(exp_wh) e, count(*) n from fit where start_date > (select t from nowu) - interval '14 days'),\nsb as (select sum(kwh) filter (where gs > nowu.t - interval '14 days') * 1000 / nullif(sum(h) filter (where gs > nowu.t - interval '14 days'), 0) w,\n   sum(kwh) filter (where gs <= nowu.t - interval '14 days') * 1000 / nullif(sum(h) filter (where gs <= nowu.t - interval '14 days'), 0) u from gaps, nowu where problem is null and h >= 2),\nfull_ as (select max(end_date) d from charging_processes where car_id = $car_id and end_battery_level >= 100),\nnc as (select count(*) n from charging_processes where car_id = $car_id and cost is null and charge_energy_added > 0.01 and start_date > (select t from nowu) - interval '365 days'),\nop as (select (select count(*) from drives where car_id = $car_id and end_date is null and start_date < (select t from nowu) - interval '1 day') + (select count(*) from charging_processes where car_id = $car_id and end_date is null and start_date < (select t from nowu) - interval '3 days') n),\nls as (select max(d) d from (select max(start_date) d from states where car_id = $car_id union all select max(date) from positions where car_id = $car_id and ideal_battery_range_km is not null) z),\nsc as (select k.t0, k.kwh_km / nullif(p.kwh_km, 0) - 1 as r from kcal k join kcal p on p.t1 = k.t0 or p.t1 = (select max(t1) from kcal where t1 <= k.t0) where abs(k.kwh_km / nullif(p.kwh_km, 0) - 1) > 0.03 and k.t0 > (select t from nowu) - interval '365 days' order by k.t0 desc limit 1),\nr(o, area, status, finding, action) as (\n  select 1, 'Tyre pressure', case when hi - lo >= 0.3 then 'Alert' when hi - lo >= 0.2 then 'Check' else 'OK' end,\n    'Lowest ' || wh || ' ' || round(convert_tire_pressure(lo, '$pressure_unit'), case when '$pressure_unit' = 'bar' then 1 else 0 end) || ', highest ' || round(convert_tire_pressure(hi, '$pressure_unit'), case when '$pressure_unit' = 'bar' then 1 else 0 end) || ' $pressure_unit', 'Compare with the label on the door. Front and rear can differ by design.' from tpx\n  union all select 2, 'Consumption, 14 days', case when n < 3 then 'Info' when a / e > 1.15 then 'Check' else 'OK' end,\n    case when n < 3 then 'Too few drives' else to_char((a / e - 1) * 100, 'FMS990') || ' % against expected for weather, speed and climb (' || n || ' drives)' end, 'High for weeks: check tyres, roof load, brakes.' from ex where (select count(*) from beta) > 0\n  union all select 3, 'Standby loss, 14 days', case when w is null then 'Info' when w > 1.5 * u and w > 40 then 'Check' else 'OK' end, coalesce(round(w) || ' W, before ' || round(u) || ' W', 'Too few stops'), 'See Standby for the stops with the highest loss.' from sb\n  union all select 4, 'Charge to 100 %', case when d is null or d < t - interval '21 days' then 'Check' else 'OK' end, coalesce(floor(extract(epoch from t - d) / 86400) || ' days ago', 'Never logged'), 'LFP battery: Tesla advises a full charge about once a week.'\n    from full_, nowu where (select lfp_battery from car_settings cs join cars on cars.settings_id = cs.id where cars.id = $car_id)\n  union all select 5, 'Battery capacity', case when cur.n < 5 or base.cap is null then 'Info' when cur.cap / base.cap < 0.8 then 'Alert' when cur.cap / base.cap < 0.88 then 'Check' else 'OK' end,\n    coalesce(round((cur.cap / base.cap * 100)::numeric, 1) || ' % of the first measured value', 'Too few large charges'), 'See Battery Health for method and confidence.' from cur, base\n  union all select 6, 'Rated range scale', case when r is null then 'OK' else 'Info' end, coalesce(to_char(r * 100, 'FMS990.0') || ' % energy per rated $length_unit since about ' || to_char(t0, 'YYYY-MM-DD'), 'No change in 12 months'), 'After a change, range numbers before and after do not compare.' from (select 1) one left join sc on true\n  union all select 7, 'Charges without cost', case when n > 0 then 'Check' else 'OK' end, n || ' in the last 12 months', 'Add costs in the logger, or set a price per kWh in Charging and Cost.' from nc\n  union all select 8, 'Open records', case when n > 0 then 'Check' else 'OK' end, n || ' drives or charges were never closed', 'See Data Quality for the list.' from op\n  union all select 9, 'Data logging', case when d < t - interval '3 days' then 'Alert' when d < t - interval '1 day' then 'Info' else 'OK' end, 'Last record ' || round(extract(epoch from t - d) / 3600) || ' h ago', 'Asleep or offline cars send nothing.' from ls, nowu\n)\nselect status as \"Status\", area as \"Check\", finding as \"Finding\", action as \"What to know\" from r order by array_position(array['Alert','Check','Info','OK'], status), o"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OK": {
+                        "text": "✓ OK",
+                        "color": "#0aac23",
+                        "index": 0
+                      },
+                      "Check": {
+                        "text": "! Check",
+                        "color": "#c27c00",
+                        "index": 1
+                      },
+                      "Alert": {
+                        "text": "✕ Alert",
+                        "color": "#dc3c3d",
+                        "index": 2
+                      },
+                      "Info": {
+                        "text": "i Info",
+                        "color": "text",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Check"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 120
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Finding"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 170
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What to know"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 260
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "Last days",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Battery level",
+      "description": "Average per 30 minutes from drive, parked and charge records. The line connects records over sleep.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select $__timeGroup(date, '30m') as time, avg(battery_level) as \"Battery level\" from (\n  select date, battery_level from positions where car_id = $car_id and ideal_battery_range_km is not null and $__timeFilter(date)\n  union all select c.date, c.battery_level from charges c join charging_processes p on p.id = c.charging_process_id where p.car_id = $car_id and $__timeFilter(c.date)) q group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery level"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "timeFrom": "14d"
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Tyre pressure",
+      "description": "Daily average. Pressure rises with temperature, so look at the difference between wheels.",
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "select $__timeGroup(date, '1d') as time, avg(convert_tire_pressure(tpms_pressure_fl::numeric, '$pressure_unit')) as \"Front left_${pressure_unit}\", avg(convert_tire_pressure(tpms_pressure_fr::numeric, '$pressure_unit')) as \"Front right_${pressure_unit}\",\n  avg(convert_tire_pressure(tpms_pressure_rl::numeric, '$pressure_unit')) as \"Rear left_${pressure_unit}\", avg(convert_tire_pressure(tpms_pressure_rr::numeric, '$pressure_unit')) as \"Rear right_${pressure_unit}\"\nfrom positions where car_id = $car_id and ideal_battery_range_km is not null and tpms_pressure_fl is not null and $__timeFilter(date) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Front left_bar"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Front left"
+              },
+              {
+                "id": "unit",
+                "value": "pressurebar"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Front left_psi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Front left"
+              },
+              {
+                "id": "unit",
+                "value": "pressurepsi"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Front right_bar"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Front right"
+              },
+              {
+                "id": "unit",
+                "value": "pressurebar"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Front right_psi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Front right"
+              },
+              {
+                "id": "unit",
+                "value": "pressurepsi"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rear left_bar"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rear left"
+              },
+              {
+                "id": "unit",
+                "value": "pressurebar"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rear left_psi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rear left"
+              },
+              {
+                "id": "unit",
+                "value": "pressurepsi"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rear right_bar"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rear right"
+              },
+              {
+                "id": "unit",
+                "value": "pressurebar"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rear right_psi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rear right"
+              },
+              {
+                "id": "unit",
+                "value": "pressurepsi"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "timeFrom": "90d"
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Last drives",
+      "description": "Expected consumption comes from the model in the Efficiency Lab, fitted on the last 12 months. Drives under 3 km have no expected value.",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 14,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), drv as (\n  select d.id, d.start_date, d.end_date, d.distance::numeric as km, d.duration_min::numeric as dur, d.distance / (d.duration_min / 60.0) as v,\n    d.outside_temp_avg as t, (d.ascent - d.descent) as net, d.speed_max, d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,\n    (d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency) as kwh\n  from drives d join cars on cars.id = d.car_id\n  left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1\n  where d.car_id = $car_id and d.end_date is not null and d.distance > 0 and d.duration_min > 0 and $__timeFilter(d.start_date)\n), m_in as (\n  select *, array[km, km * greatest(20 - t, 0), km * greatest(t - 25, 0), km * v * v / 1000, net, 1]::float8[] as x\n  from drv where km >= 3 and v between 5 and 160 and t is not null and net is not null and kwh * 1000 / km between 40 and 500\n), m_a as (\n  select i, j, sum(x[i] * x[j] / km::float8) as s from m_in, generate_series(1, 6) i, generate_series(1, 6) j group by i, j\n), m_b as (\n  select i, sum(x[i] * kwh::float8 * 1000 / km::float8) as s from m_in, generate_series(1, 6) i group by i\n), m_0 as (\n  select i, j, s + case when i = j and s = 0 then 1 else 0 end as s from m_a\n  union all select i, 7, s from m_b\n  union all select i, 7 + j, (i = j)::int from generate_series(1, 6) i, generate_series(1, 6) j\n), gj(p, m) as (\n  select 0, (select array_agg(s order by i, j) from m_0)\n  union all\n  select p + 1, (select array_agg(case when i = p + 1 then m[p * 13 + j] / piv else m[(i - 1) * 13 + j] - m[(i - 1) * 13 + p + 1] * m[p * 13 + j] / piv end order by i, j)\n    from generate_series(1, 6) i, generate_series(1, 13) j)\n  from gj cross join lateral (select nullif(m[p * 13 + p + 1], 0) as piv) z where p < 6\n), beta as (\n  select array[m[7], m[20], m[33], m[46], m[59], m[72]] as b, array[m[8], m[22], m[36], m[50], m[64], m[78]] as inv, (select count(*) from m_in) as n\n  from gj where p = 6 and (select count(*) from m_in) >= 40\n), fit as (\n  select m_in.*, x[1]*b[1] + x[2]*b[2] + x[3]*b[3] + x[4]*b[4] + x[5]*b[5] + x[6]*b[6] as exp_wh, b, inv, n from m_in cross join beta\n)\nselect extract(epoch from d.start_date) * 1000 as \"start_ts\", extract(epoch from d.end_date) * 1000 as \"end_ts\", d.id as \"drive_id\", timezone('UTC', d.start_date) as \"Start\",\n  coalesce(sg.name, nullif(btrim(concat(coalesce(sa.name, btrim(concat(sa.road, ' ', sa.house_number))), ', ', sa.city), ', '), ''), 'unknown') as \"From\", coalesce(eg.name, nullif(btrim(concat(coalesce(ea.name, btrim(concat(ea.road, ' ', ea.house_number))), ', ', ea.city), ', '), ''), 'unknown') as \"To\", convert_km(d.km, '$length_unit') as \"Distance_${length_unit}\", d.dur as \"Duration\",\n  d.kwh * 1000 / convert_km(d.km, '$length_unit') as \"Consumption_${length_unit}\", (f.kwh * 1000 / f.exp_wh - 1) * 100 as \"vs expected\"\nfrom drv d left join fit f on f.id = d.id left join addresses sa on sa.id = d.start_address_id left join addresses ea on ea.id = d.end_address_id left join geofences sg on sg.id = d.start_geofence_id left join geofences eg on eg.id = d.end_geofence_id order by d.start_date desc limit 12"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "drive_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Drive Details",
+                    "url": "/d/zm7wN6Zgz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}&var-drive_id=${__data.fields.drive_id.numeric}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Distance_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Distance"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumption_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumption"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: Wh/mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs expected"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Last charges",
+      "description": "Cost is what the logger has stored. Empty means no cost was entered.",
+      "gridPos": {
+        "x": 14,
+        "y": 35,
+        "w": 10,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and cp.start_date > timezone('UTC', now()) - interval '1 year'\n) select extract(epoch from c.start_date) * 1000 as \"start_ts\", extract(epoch from c.end_date) * 1000 as \"end_ts\", c.id as \"charge_id\", timezone('UTC', c.start_date) as \"Start\",\n  coalesce(g.name, nullif(btrim(concat(coalesce(a.name, btrim(concat(a.road, ' ', a.house_number))), ', ', a.city), ', '), ''), 'unknown') as \"Place\", case when dc then 'DC' else 'AC' end as \"Type\", c.charge_energy_added as \"Added\", c.start_battery_level as \"From\", c.end_battery_level as \"To\", c.cost as \"Cost\"\nfrom chg c left join addresses a on a.id = c.address_id left join geofences g on g.id = c.geofence_id order by c.start_date desc limit 12"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "charge_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Charge Details",
+                    "url": "/d/BHhxFeZRz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}&var-charging_process_id=${__data.fields.charge_id.numeric}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Place"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Added"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}

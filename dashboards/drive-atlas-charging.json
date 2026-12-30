@@ -1,0 +1,2908 @@
+{
+  "uid": "drive-atlas-charging",
+  "title": "Charging and Cost",
+  "description": "Energy, losses, charging curves, cost with honest gaps, home price and fuel comparison.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "price_ac",
+        "type": "textbox",
+        "label": "AC price per kWh",
+        "description": "Empty = median of your last 20 paid AC charges",
+        "query": "",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "",
+            "value": "",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      },
+      {
+        "name": "price_dc",
+        "type": "textbox",
+        "label": "DC price per kWh",
+        "description": "Empty = median of your last 20 paid DC charges",
+        "query": "",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "",
+            "value": "",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      },
+      {
+        "name": "fuel_use",
+        "type": "textbox",
+        "label": "Fuel, l/100 km",
+        "description": "",
+        "query": "6.5",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "6.5",
+            "value": "6.5",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "6.5",
+          "value": "6.5"
+        }
+      },
+      {
+        "name": "fuel_price",
+        "type": "textbox",
+        "label": "Fuel price per litre",
+        "description": "",
+        "query": "1.80",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "1.80",
+            "value": "1.80",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "1.80",
+          "value": "1.80"
+        }
+      },
+      {
+        "name": "currency",
+        "type": "textbox",
+        "label": "Currency",
+        "description": "",
+        "query": "",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "",
+            "value": "",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Energy",
+      "description": "From the charger = energy used, which the logger calculates from the charging power, or energy added when that is higher. The meter of the charging station can show another value.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), price_hist as (\n  select dc, percentile_cont(0.5) within group (order by p) as p from (\n    select dc, cost / nullif(wall, 0) as p, row_number() over (partition by dc order by start_date desc) as rn from (\n      select cp.start_date, cp.cost, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n        exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n      from charging_processes cp where cp.car_id = $car_id and cp.cost > 0 and cp.charge_energy_added > 1) a) b\n  where rn <= 20 group by dc\n), price as (\n  select coalesce((substring(replace(btrim(${price_ac:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where not dc)) as ac, coalesce((substring(replace(btrim(${price_dc:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where dc)) as dc\n), cst as (\n  select chg.*, coalesce(cost, wall * case when chg.dc then price.dc else price.ac end) as cost_all,\n    case when cost is null then wall * case when chg.dc then price.dc else price.ac end end as cost_est\n  from chg cross join price\n) select count(*) as \"Charges\", sum(charge_energy_added) as \"Into the battery\", sum(wall) as \"From the charger\", (1 - sum(charge_energy_added) / nullif(sum(wall), 0)) * 100 as \"Loss\" from cst"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Into the battery"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From the charger"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Charges|Into the battery)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Energy from the charger",
+      "description": "From the charger = energy used, which the logger calculates from the charging power, or energy added when that is higher. The meter of the charging station can show another value.",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Into the battery"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From the charger"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(From the charger|Loss)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Cost $currency",
+      "description": "Charges without a stored cost are estimated: energy from the charger × your price in the variable, or the median price of the last 20 paid charges of the same type (AC or DC). The recorded part is what the logger really knows. A stored cost of 0 counts as free.",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), price_hist as (\n  select dc, percentile_cont(0.5) within group (order by p) as p from (\n    select dc, cost / nullif(wall, 0) as p, row_number() over (partition by dc order by start_date desc) as rn from (\n      select cp.start_date, cp.cost, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n        exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n      from charging_processes cp where cp.car_id = $car_id and cp.cost > 0 and cp.charge_energy_added > 1) a) b\n  where rn <= 20 group by dc\n), price as (\n  select coalesce((substring(replace(btrim(${price_ac:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where not dc)) as ac, coalesce((substring(replace(btrim(${price_dc:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where dc)) as dc\n), cst as (\n  select chg.*, coalesce(cost, wall * case when chg.dc then price.dc else price.ac end) as cost_all,\n    case when cost is null then wall * case when chg.dc then price.dc else price.ac end end as cost_est\n  from chg cross join price\n), km as (select convert_km(sum(distance)::numeric, '$length_unit') k from drives where car_id = $car_id and $__timeFilter(start_date))\nselect sum(cost_all) as \"Total, estimate\", sum(cost) as \"Of this recorded\", sum(cost_all) / nullif(sum(wall), 0) as \"Per kWh\", sum(cost_all) / nullif(max(km.k), 0) * 100 as \"Per 100 $length_unit\" from cst cross join km"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total, estimate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Of this recorded"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Per kWh"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Per 100 $length_unit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Total, estimate|Of this recorded)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Average price $currency",
+      "description": "Charges without a stored cost are estimated: energy from the charger × your price in the variable, or the median price of the last 20 paid charges of the same type (AC or DC). The recorded part is what the logger really knows. A stored cost of 0 counts as free.",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 4
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total, estimate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Of this recorded"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Per kWh"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Per 100 $length_unit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Per kWh|Per 100 \\$length_unit)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Energy and cost over time",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Energy per month",
+      "description": "Energy into the battery.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n) select timezone('$__timezone', date_trunc('month', timezone('$__timezone', timezone('UTC', start_date)))) as time, sum(charge_energy_added) filter (where not dc) as \"AC\", sum(charge_energy_added) filter (where dc) as \"DC\" from chg group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "kWh",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AC"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DC"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Cost per month $currency",
+      "description": "Recorded costs and estimates for charges without a cost. See the description of the cost numbers above.",
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), price_hist as (\n  select dc, percentile_cont(0.5) within group (order by p) as p from (\n    select dc, cost / nullif(wall, 0) as p, row_number() over (partition by dc order by start_date desc) as rn from (\n      select cp.start_date, cp.cost, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n        exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n      from charging_processes cp where cp.car_id = $car_id and cp.cost > 0 and cp.charge_energy_added > 1) a) b\n  where rn <= 20 group by dc\n), price as (\n  select coalesce((substring(replace(btrim(${price_ac:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where not dc)) as ac, coalesce((substring(replace(btrim(${price_dc:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where dc)) as dc\n), cst as (\n  select chg.*, coalesce(cost, wall * case when chg.dc then price.dc else price.ac end) as cost_all,\n    case when cost is null then wall * case when chg.dc then price.dc else price.ac end end as cost_est\n  from chg cross join price\n) select timezone('$__timezone', date_trunc('month', timezone('$__timezone', timezone('UTC', start_date)))) as time, sum(cost) as \"Recorded\", sum(cost_est) as \"Estimated\" from cst group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Recorded"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estimated"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Where, when and how much is lost",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Places",
+      "description": "Geofence name if there is one, else the address. Average power uses the whole time on the cable, also time after the car was full.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 14,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), price_hist as (\n  select dc, percentile_cont(0.5) within group (order by p) as p from (\n    select dc, cost / nullif(wall, 0) as p, row_number() over (partition by dc order by start_date desc) as rn from (\n      select cp.start_date, cp.cost, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n        exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n      from charging_processes cp where cp.car_id = $car_id and cp.cost > 0 and cp.charge_energy_added > 1) a) b\n  where rn <= 20 group by dc\n), price as (\n  select coalesce((substring(replace(btrim(${price_ac:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where not dc)) as ac, coalesce((substring(replace(btrim(${price_dc:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where dc)) as dc\n), cst as (\n  select chg.*, coalesce(cost, wall * case when chg.dc then price.dc else price.ac end) as cost_all,\n    case when cost is null then wall * case when chg.dc then price.dc else price.ac end end as cost_est\n  from chg cross join price\n) select coalesce(g.name, nullif(btrim(concat(coalesce(a.name, btrim(concat(a.road, ' ', a.house_number))), ', ', a.city), ', '), ''), 'unknown') as \"Place\", case when dc then 'DC' else 'AC' end as \"Type\", count(*) as \"Charges\", sum(wall) as \"Energy\", sum(wall) / sum(sum(wall)) over () * 100 as \"Share\", sum(wall) / nullif(sum(duration_min), 0) * 60 as \"Avg. power\",\n  sum(cost_all) as \"Cost, estimate\", sum(cost_all) / nullif(sum(wall), 0) as \"Per kWh\", count(c.cost)::numeric / count(*) * 100 as \"Recorded\" from cst c left join addresses a on a.id = c.address_id left join geofences g on g.id = c.geofence_id group by 1, 2 order by 4 desc limit 25"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Place"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg. power"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost, estimate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 136
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Per kWh"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Recorded"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Loss by charging power",
+      "description": "AC only, with the number of charges in brackets. The car needs a fixed power while it charges, so slow charging loses a bigger share.",
+      "gridPos": {
+        "x": 14,
+        "y": 16,
+        "w": 10,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), p as (select c.*, c.wall / nullif(c.duration_min, 0) * 60 as kw from chg c where not dc and charge_energy_used > charge_energy_added and wall >= 3)\nselect case when kw < 2 then 'under 2 kW' when kw < 4 then '2 to 4 kW' when kw < 7 then '4 to 7 kW' else 'over 7 kW' end || ' (' || count(*) || ')' as \"Power\", (1 - sum(charge_energy_added) / sum(wall)) * 100 as \"Loss\" from p where kw is not null group by width_bucket(kw, array[2, 4, 7]::numeric[]), case when kw < 2 then 'under 2 kW' when kw < 4 then '2 to 4 kW' when kw < 7 then '4 to 7 kW' else 'over 7 kW' end order by width_bucket(kw, array[2, 4, 7]::numeric[])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#00a888"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "Loss",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Power",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Hour of the day",
+      "description": "Energy added per clock hour in your time zone. Compare with the cheap hours of your tariff.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with c as (select ch.date, ch.charging_process_id, ch.fast_charger_present dc, ch.charge_energy_added - lag(ch.charge_energy_added) over (partition by ch.charging_process_id order by ch.date) e\n  from charges ch join charging_processes cp on cp.id = ch.charging_process_id where cp.car_id = $car_id and $__timeFilter(cp.start_date)),\ns as (select extract(hour from timezone('$__timezone', timezone('UTC', date)))::int h, sum(e) filter (where not coalesce(dc, false)) ac, sum(e) filter (where dc) d from c where e > 0 group by 1)\nselect lpad(g::text, 2, '0') as \"Hour\", coalesce(ac, 0) as \"AC\", coalesce(d, 0) as \"DC\" from generate_series(0, 23) g left join s on s.h = g where exists (select 1 from s) order by g"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "kWh",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AC"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DC"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Hour",
+        "orientation": "vertical",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 30,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Fast charging",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "trend",
+      "title": "DC power by battery level and outside temperature",
+      "description": "Median power over sessions, smoothed over 5 points of battery level, at least 4 values per point. The power of the charging site also limits it.",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 13,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with r as (select ch.battery_level b, ch.charging_process_id id, avg(ch.charger_power) p, avg(ch.outside_temp) t from charges ch join charging_processes cp on cp.id = ch.charging_process_id\n  where cp.car_id = $car_id and ch.fast_charger_present and ch.charger_power > 0 and $__timeFilter(cp.start_date) group by 1, 2), g as (select generate_series(5, 100, 5) b)\nselect g.b as \"Battery level\", case when count(*) filter (where t < 10) >= 4 then percentile_cont(0.5) within group (order by p) filter (where t < 10) end as \"Cold, under 10 °C\", case when count(*) filter (where t >= 10 and t < 20) >= 4 then percentile_cont(0.5) within group (order by p) filter (where t >= 10 and t < 20) end as \"Mild, 10 to 20 °C\", case when count(*) filter (where t >= 20) >= 4 then percentile_cont(0.5) within group (order by p) filter (where t >= 20) end as \"Warm, over 20 °C\", percentile_cont(0.9) within group (order by p) as \"Best 10 %\"\nfrom g join r on r.b > g.b - 3 and r.b < g.b + 3 group by g.b order by g.b"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "Power"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery level"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Battery level"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cold, under 10 °C"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mild, 10 to 20 °C"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warm, over 20 °C"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Best 10 %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Battery level",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Latest DC sessions",
+      "description": "Click the start time to see the curve.",
+      "gridPos": {
+        "x": 13,
+        "y": 36,
+        "w": 11,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n) select extract(epoch from c.start_date) * 1000 as \"start_ts\", extract(epoch from c.end_date) * 1000 as \"end_ts\", c.id as \"charge_id\", timezone('UTC', c.start_date) as \"Start\", c.start_battery_level as \"From\", c.end_battery_level as \"To\", c.charge_energy_added as \"Added\", c.duration_min as \"Time\",\n  c.charge_energy_added / nullif(c.duration_min, 0) * 60 as \"Avg.\", (select max(charger_power) from charges x where x.charging_process_id = c.id) as \"Peak\", convert_celsius(c.outside_temp_avg, '$temp_unit') as \"Outside_${temp_unit}\" from chg c where dc order by c.start_date desc limit 15"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "charge_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Charge Details",
+                    "url": "/d/BHhxFeZRz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}&var-charging_process_id=${__data.fields.charge_id.numeric}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Added"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: min"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peak"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kW"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "fahrenheit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "row",
+      "title": "What if",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "All charging at the AC price $currency",
+      "description": "What the same energy would cost at the AC price from the variable (or from your data). Use your home price there.",
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), price_hist as (\n  select dc, percentile_cont(0.5) within group (order by p) as p from (\n    select dc, cost / nullif(wall, 0) as p, row_number() over (partition by dc order by start_date desc) as rn from (\n      select cp.start_date, cp.cost, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n        exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n      from charging_processes cp where cp.car_id = $car_id and cp.cost > 0 and cp.charge_energy_added > 1) a) b\n  where rn <= 20 group by dc\n), price as (\n  select coalesce((substring(replace(btrim(${price_ac:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where not dc)) as ac, coalesce((substring(replace(btrim(${price_dc:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where dc)) as dc\n), cst as (\n  select chg.*, coalesce(cost, wall * case when chg.dc then price.dc else price.ac end) as cost_all,\n    case when cost is null then wall * case when chg.dc then price.dc else price.ac end end as cost_est\n  from chg cross join price\n) select sum(cost_all) as \"Now, estimate\", sum(wall) * max(price.ac) as \"All at AC price\", sum(cost_all) - sum(wall) * max(price.ac) as \"Difference\", max(price.ac) as \"AC price used\" from cst cross join price"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Now, estimate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "All at AC price"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Difference"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AC price used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Now, estimate|All at AC price)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Difference to the AC price $currency",
+      "description": "What the same energy would cost at the AC price from the variable (or from your data). Use your home price there.",
+      "gridPos": {
+        "x": 6,
+        "y": 47,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 17
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Now, estimate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "All at AC price"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Difference"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AC price used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Difference|AC price used)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Compared with a fuel car $currency",
+      "description": "Distance driven × fuel use × fuel price from the variables, against the estimated electricity cost. The defaults are examples, set your own values. Energy only: no service, tax or tyres.",
+      "gridPos": {
+        "x": 12,
+        "y": 47,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), price_hist as (\n  select dc, percentile_cont(0.5) within group (order by p) as p from (\n    select dc, cost / nullif(wall, 0) as p, row_number() over (partition by dc order by start_date desc) as rn from (\n      select cp.start_date, cp.cost, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n        exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n      from charging_processes cp where cp.car_id = $car_id and cp.cost > 0 and cp.charge_energy_added > 1) a) b\n  where rn <= 20 group by dc\n), price as (\n  select coalesce((substring(replace(btrim(${price_ac:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where not dc)) as ac, coalesce((substring(replace(btrim(${price_dc:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where dc)) as dc\n), cst as (\n  select chg.*, coalesce(cost, wall * case when chg.dc then price.dc else price.ac end) as cost_all,\n    case when cost is null then wall * case when chg.dc then price.dc else price.ac end end as cost_est\n  from chg cross join price\n), km as (select sum(distance)::numeric k from drives where car_id = $car_id and $__timeFilter(start_date)), t as (select sum(cost_all) e from cst)\nselect k / 100 * (substring(replace(btrim(${fuel_use:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric * (substring(replace(btrim(${fuel_price:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric as \"Fuel cost\", e as \"Electricity\", k / 100 * (substring(replace(btrim(${fuel_use:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric * (substring(replace(btrim(${fuel_price:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric - e as \"Saved\", k / 100 * (substring(replace(btrim(${fuel_use:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric as \"Fuel not burnt (litres)\" from km, t"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fuel cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Electricity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Saved"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fuel not burnt (litres)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Fuel cost|Electricity)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Saved against fuel $currency",
+      "description": "Distance driven × fuel use × fuel price from the variables, against the estimated electricity cost. The defaults are examples, set your own values. Energy only: no service, tax or tyres.",
+      "gridPos": {
+        "x": 18,
+        "y": 47,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 19
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fuel cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Electricity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Saved"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fuel not burnt (litres)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Saved|Fuel not burnt \\(litres\\))(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 21,
+      "type": "row",
+      "title": "All charges",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Charges in the time range",
+      "description": "The newest 300. Click the start time for Charge Details.",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with chg as (\n  select cp.*, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n    exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n  from charging_processes cp where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0.01 and $__timeFilter(cp.start_date)\n), price_hist as (\n  select dc, percentile_cont(0.5) within group (order by p) as p from (\n    select dc, cost / nullif(wall, 0) as p, row_number() over (partition by dc order by start_date desc) as rn from (\n      select cp.start_date, cp.cost, greatest(cp.charge_energy_added, cp.charge_energy_used) as wall,\n        exists (select 1 from charges c where c.charging_process_id = cp.id and c.fast_charger_present) as dc\n      from charging_processes cp where cp.car_id = $car_id and cp.cost > 0 and cp.charge_energy_added > 1) a) b\n  where rn <= 20 group by dc\n), price as (\n  select coalesce((substring(replace(btrim(${price_ac:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where not dc)) as ac, coalesce((substring(replace(btrim(${price_dc:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, (select p from price_hist where dc)) as dc\n), cst as (\n  select chg.*, coalesce(cost, wall * case when chg.dc then price.dc else price.ac end) as cost_all,\n    case when cost is null then wall * case when chg.dc then price.dc else price.ac end end as cost_est\n  from chg cross join price\n) select extract(epoch from c.start_date) * 1000 as \"start_ts\", extract(epoch from c.end_date) * 1000 as \"end_ts\", c.id as \"charge_id\", timezone('UTC', c.start_date) as \"Start\", coalesce(g.name, nullif(btrim(concat(coalesce(a.name, btrim(concat(a.road, ' ', a.house_number))), ', ', a.city), ', '), ''), 'unknown') as \"Place\", case when dc then 'DC' else 'AC' end as \"Type\", c.start_battery_level as \"From\", c.end_battery_level as \"To\",\n  c.charge_energy_added as \"Added\", c.wall as \"From charger\", c.cost as \"Cost recorded\", c.cost_est as \"Cost estimated\" from cst c left join addresses a on a.id = c.address_id left join geofences g on g.id = c.geofence_id order by c.start_date desc limit 300"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "charge_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open Charge Details",
+                    "url": "/d/BHhxFeZRz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}&var-charging_process_id=${__data.fields.charge_id.numeric}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Place"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Added"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From charger"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost recorded"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 128
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost estimated"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 136
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}

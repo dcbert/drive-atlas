@@ -1,0 +1,2157 @@
+{
+  "uid": "drive-atlas-battery",
+  "title": "Battery Health",
+  "description": "Usable capacity from charges, with outlier handling, trend and confidence.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "min_soc",
+        "type": "custom",
+        "label": "Smallest charge used (% points)",
+        "query": "15,25,40,60",
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "15",
+            "value": "15",
+            "selected": false
+          },
+          {
+            "text": "25",
+            "value": "25",
+            "selected": true
+          },
+          {
+            "text": "40",
+            "value": "40",
+            "selected": false
+          },
+          {
+            "text": "60",
+            "value": "60",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": "25",
+          "value": "25",
+          "selected": true
+        }
+      },
+      {
+        "name": "new_kwh",
+        "type": "textbox",
+        "label": "Capacity when new (kWh)",
+        "description": "Empty = measured from the first charges",
+        "query": "",
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "",
+            "value": "",
+            "selected": true
+          }
+        ],
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Result: all history, the time range has no effect here",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Capacity",
+      "description": "Usable now = median of the last 10 accepted charges. First measured = median of the first 15 accepted charges in the logger, or your own value from the variable. The car may have lost capacity before logging began.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= $min_soc\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(nullif((substring(replace(btrim(${new_kwh:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, 0), (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n) select cur.cap as \"Usable now\", base.cap as \"First measured\", cur.cap / base.cap * 100 as \"Remaining\", slope.per_year as \"Change per year\"\nfrom cur left join base on true left join slope on true where cur.n >= 5"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usable now"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First measured"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Remaining"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change per year"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Usable now|First measured)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Battery ageing",
+      "description": "Usable now = median of the last 10 accepted charges. First measured = median of the first 15 accepted charges in the logger, or your own value from the variable. The car may have lost capacity before logging began.",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usable now"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First measured"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Remaining"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change per year"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Remaining|Change per year)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "How sure is this?",
+      "description": "High: at least 60 charges and the middle half of the last 10 values within 1.5 %. Medium: at least 25 charges and within 3 %. Outlier: more than 3 robust standard deviations from the median of its 15 neighbours.",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= $min_soc\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(nullif((substring(replace(btrim(${new_kwh:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, 0), (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n) select case when good_n is null or cur.n < 10 then 'Low' when cur.iqr / cur.cap < 0.015 and good_n >= 60 then 'High' when cur.iqr / cur.cap < 0.03 and good_n >= 25 then 'Medium' else 'Low' end as \"Confidence\",\n  good_n as \"Charges used\", bad_n as \"Outliers removed\", slope.ci as \"Trend ± (95 %)\"\nfrom cur left join slope on true left join (select count(*) filter (where ok) good_n, count(*) filter (where not ok) bad_n from cap2) c on true where cur.n >= 5"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outliers removed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend ± (95 %)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Confidence|Charges used)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Spread",
+      "description": "High: at least 60 charges and the middle half of the last 10 values within 1.5 %. Medium: at least 25 charges and within 3 %. Outlier: more than 3 robust standard deviations from the median of its 15 neighbours.",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 4
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outliers removed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend ± (95 %)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Outliers removed|Trend ± \\(95 %\\))(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "xychart",
+      "title": "Usable capacity by odometer",
+      "description": "Each point is one charge: energy added divided by the change of battery level. The level has steps of 1 %, so a small charge gives a wide spread. The line is a least squares fit over accepted charges.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 14,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= $min_soc\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(nullif((substring(replace(btrim(${new_kwh:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, 0), (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n), l as (select regr_slope(cap::float8, odo) b, regr_intercept(cap::float8, odo) a from good)\nselect convert_km(odo::numeric, '$length_unit') as \"Odometer_${length_unit}\", case when ok then cap end as \"Accepted charge\", case when not ok then cap end as \"Outlier\", l.a + l.b * odo as \"Trend\", to_char(end_date, 'YYYY-MM-DD') as \"Date\"\nfrom cap2 cross join l where odo is not null order by odo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "show": "points",
+            "pointSize": {
+              "fixed": 4
+            },
+            "pointShape": "circle",
+            "lineWidth": 2,
+            "axisLabel": ""
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Accepted charge"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outlier"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Accepted charge(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 6
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 70
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "kWh"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Outlier(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c8c8c"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 5
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "kWh"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Trend(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              },
+              {
+                "id": "custom.show",
+                "value": "lines"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 1
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 70
+              },
+              {
+                "id": "custom.pointStrokeWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "kWh"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Odometer(_(km|mi|C|F|bar|psi))?$/"
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Odometer"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mapping": "manual",
+        "series": [
+          {
+            "name": {
+              "fixed": "Accepted charge"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Odometer(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Accepted charge(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          },
+          {
+            "name": {
+              "fixed": "Outlier"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Odometer(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Outlier(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          },
+          {
+            "name": {
+              "fixed": "Trend"
+            },
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "x": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Odometer(_(km|mi|C|F|bar|psi))?$/"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byRegexp",
+                "options": "/^Trend(_(km|mi|C|F|bar|psi))?$/"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Three ways to estimate capacity",
+      "description": "The first two should agree within about 2 %. If the third is far away, Tesla has changed the energy behind one unit of rated range, usually with a firmware update. Then the third value is wrong, not the battery.",
+      "gridPos": {
+        "x": 14,
+        "y": 5,
+        "w": 10,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= $min_soc\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(nullif((substring(replace(btrim(${new_kwh:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, 0), (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n), m as (select mode() within group (order by round(kwh_km::numeric, 3)) k from cap0)\nselect 'Energy added per battery level (used here)' as \"Method\", cur.cap as \"Now\", base.cap as \"First\", cur.cap / base.cap * 100 as \"Remaining\" from cur, base\nunion all select 'Range at 100 % × energy per rated $length_unit of the same time', cur.r100 * cur.kwh_km, base.r100 * base.kwh_km, cur.r100 * cur.kwh_km / (base.r100 * base.kwh_km) * 100 from cur, base\nunion all select 'Range at 100 % × one fixed value (as in the stock dashboard)', cur.r100 * m.k, base.r100 * m.k, cur.r100 / base.r100 * 100 from cur, base, m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Method"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 220
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Now"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Remaining"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Range and use",
+      "description": "Range at 100 % is what the car displays, scaled from the end of a charge. Full cycles = all energy added divided by the first measured capacity.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= $min_soc\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(nullif((substring(replace(btrim(${new_kwh:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, 0), (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n) select convert_km(cur.r100::numeric, '$length_unit') as \"Range at 100 %_${length_unit}\", convert_km(base.r100::numeric, '$length_unit') as \"First range at 100 %_${length_unit}\",\n  (select sum(charge_energy_added) from charging_processes where car_id = $car_id) / base.cap as \"Full cycles\", (select floor(extract(epoch from timezone('UTC', now()) - max(end_date)) / 86400) from charging_processes where car_id = $car_id and end_battery_level >= 100) as \"Days since 100 %\" from cur left join base on true"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at 100 %_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at 100 %_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First range at 100 %_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "First range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First range at 100 %_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "First range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Full cycles"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days since 100 %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Range at 100 %|First range at 100 %)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Cycles",
+      "description": "Range at 100 % is what the car displays, scaled from the end of a charge. Full cycles = all energy added divided by the first measured capacity.",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 8
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at 100 %_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range at 100 %_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First range at 100 %_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "First range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First range at 100 %_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "First range at 100 %"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Full cycles"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days since 100 %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Full cycles|Days since 100 %)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Why range and capacity can disagree",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Index: first value = 100",
+      "description": "Capacity (median of 7 charges) should fall slowly. When displayed range and energy per rated distance make opposite steps on the same day, the car has changed its range scale. This is not battery ageing.",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= $min_soc\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(nullif((substring(replace(btrim(${new_kwh:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, 0), (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n) select timezone('UTC', a.start_date) as time,\n  (select percentile_cont(0.5) within group (order by b.cap) from good b where abs(b.i - a.i) <= 3) / base.cap * 100 as \"Capacity\",\n  (select percentile_cont(0.5) within group (order by b.r100) from good b where abs(b.i - a.i) <= 1) / base.r100 * 100 as \"Displayed range at 100 %\",\n  (select percentile_cont(0.5) within group (order by b.kwh_km) from good b where abs(b.i - a.i) <= 1) / base.kwh_km * 100 as \"Energy per rated distance\"\nfrom good a cross join base where $__timeFilter(a.start_date) order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisLabel": "Index"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Capacity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Displayed range at 100 %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy per rated distance"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "History and use of the battery",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Capacity by quarter",
+      "description": "Accepted charges only. Median and the range that holds 80 % of the values.",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with cap0 as (\n  select cp.id, cp.start_date, cp.end_date, p.odometer as odo, cp.charge_energy_added / (cp.end_battery_level - cp.start_battery_level) * 100 as cap,\n    cp.end_battery_level - cp.start_battery_level as dsoc, l.r100, cp.charge_energy_added / nullif(cp.end_${preferred_range}_range_km - cp.start_${preferred_range}_range_km, 0) as kwh_km,\n    row_number() over (order by cp.start_date) as rn\n  from charging_processes cp left join positions p on p.id = cp.position_id\n  left join lateral (select ${preferred_range}_battery_range_km * 100.0 / usable_battery_level as r100 from charges c where c.charging_process_id = cp.id and usable_battery_level > 0 order by date desc limit 1) l on true\n  where cp.car_id = $car_id and cp.end_date is not null and cp.charge_energy_added > 0 and cp.end_battery_level - cp.start_battery_level >= $min_soc\n), cap1 as (\n  select a.*, (select percentile_cont(0.5) within group (order by b.cap) from cap0 b where abs(b.rn - a.rn) <= 7) as med from cap0 a\n), cap2 as (\n  select cap1.*, abs(cap - med) <= greatest(3 * 1.4826 * (select percentile_cont(0.5) within group (order by abs(cap - med)) from cap1), 0.5) as ok from cap1\n), good as (\n  select *, row_number() over (order by start_date) as i, row_number() over (order by start_date desc) as j, count(*) over () as n from cap2 where ok\n), base as (\n  select coalesce(nullif((substring(replace(btrim(${new_kwh:sqlstring}), ',', '.') from '^[0-9]{1,6}(?:[.][0-9]{1,6})?$'))::numeric, 0), (select percentile_cont(0.5) within group (order by cap) from good where i <= 15 and n >= 15)) as cap,\n    (select percentile_cont(0.5) within group (order by r100) from good where i <= 15 and n >= 15) as r100, (select percentile_cont(0.5) within group (order by kwh_km) from good where i <= 15 and n >= 15) as kwh_km\n), cur as (\n  select percentile_cont(0.5) within group (order by cap) as cap, percentile_cont(0.5) within group (order by r100) as r100, percentile_cont(0.5) within group (order by kwh_km) as kwh_km,\n    count(*) as n, percentile_cont(0.75) within group (order by cap) - percentile_cont(0.25) within group (order by cap) as iqr from good where j <= 10\n), slope as (\n  select n, b * 365.25 as per_year, 1.96 * sqrt(greatest(syy - b * b * sxx, 0) / nullif(n - 2, 0) / nullif(sxx, 0)) * 365.25 as ci, a, b from (\n    select count(*) n, regr_slope(cap::float8, x) b, regr_intercept(cap::float8, x) a, regr_sxx(cap::float8, x) sxx, regr_syy(cap::float8, x) syy\n    from (select cap, extract(epoch from start_date) / 86400 as x from good) q) r where n >= 10\n) select to_char(timezone('$__timezone', timezone('UTC', start_date)), 'YYYY \"Q\"Q') as \"Quarter\", count(*) as \"Charges\", percentile_cont(0.5) within group (order by good.cap) as \"Capacity\", percentile_cont(0.1) within group (order by good.cap) as \"Low (P10)\", percentile_cont(0.9) within group (order by good.cap) as \"High (P90)\",\n  percentile_cont(0.5) within group (order by good.cap) / max(base.cap) * 100 as \"Of first\", convert_km(max(odo)::numeric, '$length_unit') as \"Odometer_${length_unit}\" from good cross join base group by 1 order by 1 desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Capacity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Low (P10)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "High (P90)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Of first"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Odometer_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Odometer"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "barchart",
+      "title": "Parked hours by battery level",
+      "description": "Battery level (%) at the start of each stop between drives and charges, weighted with its length. Follows the time range. Long time at a very high or very low level ages a battery faster, this matters less for LFP cells.",
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n) select case when b = 100 then '100' else b || '-' || (b + 9) end as \"Battery level\", sum(h) / sum(sum(h)) over () * 100 as \"Share of parked time\"\nfrom (select least(b0 / 10 * 10, 100) as b, h from gaps where b0 is not null and problem is null) q group by b order by b"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "Share of time",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of parked time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Battery level",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 44,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "Method",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 16,
+          "type": "text",
+          "title": "Method and limits",
+          "gridPos": {
+            "x": 0,
+            "y": 42,
+            "w": 24,
+            "h": 8
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "**Capacity** = energy added / change of battery level × 100. Only finished charges with at least the chosen change of level count. The energy value comes from the car (`charge_energy_added`), so this is the car's own view, not a laboratory test.\n\n**Why not rated range?** The logger stores rated range. The energy behind one rated unit is a constant inside the car, and Tesla can change it with an update. A dashboard that multiplies range by one fixed constant shows a false loss (or gain) after such a change.\n\n**Known limits:** cold batteries give lower values; the battery management system corrects itself after full charges, so values move by 1 to 2 % without real change; the trend is linear, real ageing is fast at first and slow later. Do not extend the line far into the future."
+          }
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}

@@ -1,0 +1,1783 @@
+{
+  "uid": "drive-atlas-standby",
+  "title": "Standby Loss",
+  "description": "Energy lost while parked: how much, in which state, where and at which temperature.",
+  "tags": [
+    "drive-atlas"
+  ],
+  "schemaVersion": 42,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "label": "Data source",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "regex": "",
+        "current": {}
+      },
+      {
+        "name": "car_id",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "definition": "select c.id as __value, coalesce(nullif(c.name, ''), 'Car ' || c.id) || case when exists (select 1 from cars o where o.id <> c.id and o.name = c.name) then ' (' || c.id || ')' else '' end as __text from cars c order by c.display_priority, c.id",
+        "refresh": 1,
+        "hide": 0,
+        "label": "Car",
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "length_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_length FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_length FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "temp_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_temperature FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "pressure_unit",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "definition": "SELECT unit_of_pressure FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "preferred_range",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT preferred_range FROM settings LIMIT 1",
+        "definition": "SELECT preferred_range FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "base_url",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${ds}"
+        },
+        "query": "SELECT base_url FROM settings LIMIT 1",
+        "definition": "SELECT base_url FROM settings LIMIT 1",
+        "refresh": 1,
+        "hide": 2,
+        "label": null,
+        "includeAll": false,
+        "multi": false,
+        "regex": "",
+        "sort": 0,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "min_hours",
+        "type": "custom",
+        "label": "Shortest stop (hours)",
+        "query": "1,2,4,8,12",
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false,
+        "options": [
+          {
+            "text": "1",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "2",
+            "value": "2",
+            "selected": true
+          },
+          {
+            "text": "4",
+            "value": "4",
+            "selected": false
+          },
+          {
+            "text": "8",
+            "value": "8",
+            "selected": false
+          },
+          {
+            "text": "12",
+            "value": "12",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": "2",
+          "value": "2",
+          "selected": true
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Loss while parked",
+      "description": "Change of rated range between two events × energy per rated distance. Small gains count too, so rounding errors cancel out. The stock Vampire Drain page leaves stops with a gain out, so its numbers are a little higher.",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours) select sum(kwh) * 1000 / nullif(sum(h), 0) as \"Average\", sum(kwh) as \"Energy\", sum(r0 - r1) / nullif(sum(h), 0) * 24 / max(r0 / nullif(b0, 0)) as \"Battery per day\", convert_km((sum(r0 - r1) / nullif(sum(h), 0) * 24)::numeric, '$length_unit') as \"Range per day_${length_unit}\" from u"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery per day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range per day_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range per day"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range per day_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range per day"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Average|Energy)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Loss per day",
+      "description": "Change of rated range between two events × energy per rated distance. Small gains count too, so rounding errors cancel out. The stock Vampire Drain page leaves stops with a gain out, so its numbers are a little higher.",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 2
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery per day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range per day_km"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range per day"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: km"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Range per day_mi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Range per day"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: mi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Battery per day|Range per day)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Basis",
+      "description": "Left out: stops with a missed drive or a missed charge, and stops during which the car changed its range scale. See Data Quality. Share = standby / (standby + driving).",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with recursive k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours), x as (select count(*) n, sum(h) h from u), y as (select count(*) n from gaps where problem is not null and h >= $min_hours), dr as (select sum((d.start_${preferred_range}_range_km - d.end_${preferred_range}_range_km) * coalesce(k.kwh_km, cars.efficiency)) e from drives d join cars on cars.id = d.car_id left join kcal k on d.start_date > k.t0 and d.start_date <= k.t1 where d.car_id = $car_id and $__timeFilter(d.start_date))\nselect x.n as \"Stops used\", y.n as \"Stops left out\", x.h / 24 as \"Parked time\", (select sum(kwh) from u) / nullif((select sum(kwh) from u) + dr.e, 0) * 100 as \"Share of all energy\" from x, y, dr"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stops used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stops left out"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Parked time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: days"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of all energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Stops used|Stops left out)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Parked time",
+      "description": "Left out: stops with a missed drive or a missed charge, and stops during which the car changed its range scale. See Data Quality. Share = standby / (standby + driving).",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 4
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stops used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stops left out"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Parked time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: days"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share of all energy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(Parked time|Share of all energy)(_(km|mi|C|F|bar|psi))?$/",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 23
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "What drives the loss",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "By state of the car",
+      "description": "A stop belongs to a state when it covers 80 % of the time, else it is mixed. Number of stops in brackets. Offline means the logger could not reach the car: it may sleep, or it may be awake with no connection.",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours) select initcap(cls) || ' (' || count(*) || ')' as \"State\", sum(kwh) * 1000 / sum(h) as \"Average loss\" from u group by cls having count(*) >= 3 order by case cls when 'asleep' then 1 when 'offline' then 2 when 'mixed' then 3 else 4 end"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#9270e8"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "Loss",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "State",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "By outside temperature",
+      "description": "Average of the temperature on the drive or charge before and after the stop. Bins with 5 stops or more.",
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours) select case when '$temp_unit' = 'F' then round(b * 1.8 + 32) || '…' || round((b + 10) * 1.8 + 32) else b || '…' || b + 10 end || '° (' || n || ')' as \"Outside\", w as \"Average loss\" from (select floor(t / 10) * 10 b, count(*) n, sum(kwh) * 1000 / sum(h) w from u where t is not null group by 1 having count(*) >= 5) q order by b"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#9270e8"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "Loss",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Outside",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 62,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Cabin climate while parked",
+      "description": "Climate on at any time during the stop, except the first and last 5 minutes. The logger sees it only while the car is awake and online.",
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours), c as (select u.*, exists (select 1 from positions p where p.car_id = $car_id and p.ideal_battery_range_km is not null and p.drive_id is null and p.is_climate_on and p.date > u.gs + interval '5 minutes' and p.date < u.ge - interval '5 minutes') cl from u)\nselect case when cl then 'Climate was on' else 'No climate seen' end || ' (' || count(*) || ')' as \"Climate\", sum(kwh) * 1000 / sum(h) as \"Average loss\" from c group by cl having count(*) >= 3 order by cl"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#9270e8"
+          },
+          "mappings": [],
+          "noValue": "",
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisLabel": "Loss",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Climate",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "auto",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "barRadius": 0.03,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "text": {
+          "valueSize": 11
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Places and time",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Places with the most parked time",
+      "description": "Places with 12 hours or more. A place with a much higher average than the others often has Sentry Mode or weak mobile signal. The logger does not store Sentry Mode.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours) select coalesce(g.name, nullif(btrim(concat(coalesce(a.name, btrim(concat(a.road, ' ', a.house_number))), ', ', a.city), ', '), ''), 'unknown') as \"Place\", count(*) as \"Stops\", sum(h) / 24 as \"Parked\", sum(kwh) as \"Loss\", sum(kwh) * 1000 / sum(h) as \"Average\", sum(h_asleep) / sum(h) * 100 as \"Asleep\", sum(h_offline) / sum(h) * 100 as \"Offline\" from u left join addresses a on a.id = u.adr left join geofences g on g.id = u.geo group by 1 having sum(h) >= 12 order by 3 desc limit 20"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Place"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stops"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Parked"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: days"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Asleep"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Offline"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Average loss per week",
+      "description": "By the week in which the stop began. Weeks with 24 parked hours or more.",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours) select timezone('$__timezone', date_trunc('week', timezone('$__timezone', timezone('UTC', gs)))) as time, sum(kwh) * 1000 / sum(h) as \"Average loss\" from u group by 1 having sum(h) >= 24 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#9270e8"
+          },
+          "mappings": [],
+          "noValue": "no data",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisLabel": "Loss",
+            "axisSoftMin": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Stops that cost the most",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Highest losses",
+      "description": "Click the start time to open the state history of that stop. The hint is a rule, not a proof.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${ds}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with k_raw as (\n  select start_date as ts, charge_energy_added / (end_${preferred_range}_range_km - start_${preferred_range}_range_km) as c\n  from charging_processes\n  where car_id = $car_id and end_date is not null and charge_energy_added >= 5\n    and end_battery_level - start_battery_level >= 10 and end_${preferred_range}_range_km > start_${preferred_range}_range_km\n), k_nb as (\n  select ts, c, lag(c) over w as a, lead(c) over w as b, lag(ts) over w as prev_ts, lead(ts) over w as next_ts from k_raw window w as (order by ts)\n), kcal as (  -- median of three neighbours removes single bad sessions and keeps real steps\n  select coalesce(prev_ts, '-infinity'::timestamp) as t0, case when next_ts is null then 'infinity'::timestamp else ts end as t1,\n    coalesce(greatest(least(a, b), least(greatest(a, b), c)), c) as kwh_km\n  from k_nb\n), ev as (\n  select d.start_date s, d.end_date e, d.start_${preferred_range}_range_km sr, d.end_${preferred_range}_range_km er, sp.battery_level sb, ep.battery_level eb,\n    d.start_km so, d.end_km eo, d.end_address_id adr, d.end_geofence_id geo, d.outside_temp_avg t, 'drive' kind\n  from drives d left join positions sp on sp.id = d.start_position_id left join positions ep on ep.id = d.end_position_id\n  where d.car_id = $car_id and d.end_date is not null\n  union all\n  select c.start_date, c.end_date, c.start_${preferred_range}_range_km, c.end_${preferred_range}_range_km, c.start_battery_level, c.end_battery_level,\n    p.odometer, p.odometer, c.address_id, c.geofence_id, c.outside_temp_avg, 'charge'\n  from charging_processes c left join positions p on p.id = c.position_id where c.car_id = $car_id and c.end_date is not null\n), g0 as (\n  select lag(e) over w as gs, s as ge, lag(er) over w as r0, sr as r1, lag(eb) over w as b0, sb as b1, lag(eo) over w as o0, so as o1,\n    lag(adr) over w as adr, lag(geo) over w as geo, (lag(t) over w + t) / 2 as t from ev window w as (order by s, e)\n), g1 as (\n  select g0.*, extract(epoch from ge - gs) / 3600.0 as h, coalesce(k.kwh_km, cars.efficiency) as kwh_km,\n    case when o1 - o0 >= 2 then 'missed drive' when r1 - r0 > 10 then 'missed charge'\n      when b0 > 20 and b1 > 20 and abs((r1 / b1) / nullif(r0 / b0, 0) - 1) > 0.045 then 'range scale changed'\n      when r0 is null or r1 is null then 'no range' end as problem\n  from g0 join cars on cars.id = $car_id left join kcal k on ge > k.t0 and ge <= k.t1\n  where ge > gs and $__timeFilter(gs)\n), st0 as (\n  select start_date ts, coalesce(end_date, timezone('UTC', now())) te, state::text state from states where car_id = $car_id\n), st1 as (\n  select ts, te, state, sum(extract(epoch from te - ts)) filter (where state = 'asleep') over (order by ts rows between unbounded preceding and 1 preceding) ca,\n    sum(extract(epoch from te - ts)) filter (where state = 'offline') over (order by ts rows between unbounded preceding and 1 preceding) co from st0\n), pts as (\n  select ts, te, state, coalesce(ca, 0) ca, coalesce(co, 0) co, null::timestamp gs, 0 k from st1\n  union all select gs, null, null, null, null, gs, 1 from g1 union all select ge, null, null, null, null, gs, 2 from g1\n), pts1 as (select *, count(state) over (order by ts, k rows unbounded preceding) grp from pts\n), pts2 as (\n  select gs, k, ts, first_value(ts) over x fts, first_value(te) over x fte, first_value(state) over x fs, first_value(ca) over x fa, first_value(co) over x fo\n  from pts1 window x as (partition by grp order by ts, k)\n), sl as (\n  select gs, max(a) filter (where k = 2) - max(a) filter (where k = 1) as asleep, max(o) filter (where k = 2) - max(o) filter (where k = 1) as offline from (\n    select gs, k, coalesce(fa, 0) + case when fs = 'asleep' then extract(epoch from least(ts, fte) - fts) else 0 end a,\n      coalesce(fo, 0) + case when fs = 'offline' then extract(epoch from least(ts, fte) - fts) else 0 end o from pts2 where k > 0) z group by gs\n), gaps as (\n  select g1.*, (r0 - r1) * kwh_km as kwh, sl.asleep / 3600.0 as h_asleep, sl.offline / 3600.0 as h_offline,\n    case when sl.asleep / 3600.0 >= 0.8 * h then 'asleep' when sl.offline / 3600.0 >= 0.8 * h then 'offline' when (sl.asleep + sl.offline) / 3600.0 <= 0.2 * h then 'awake' else 'mixed' end as cls\n  from g1 left join sl using (gs)\n), u as (select * from gaps where problem is null and h >= $min_hours), tp as (select * from u order by kwh desc limit 20)\nselect extract(epoch from gs) * 1000 as \"start_ts\", extract(epoch from ge) * 1000 as \"end_ts\", timezone('UTC', gs) as \"Parked from\", h as \"Hours\", coalesce(g.name, nullif(btrim(concat(coalesce(a.name, btrim(concat(a.road, ' ', a.house_number))), ', ', a.city), ', '), ''), 'unknown') as \"Place\", kwh as \"Loss\", kwh * 1000 / h as \"Average\", b0 as \"From\", b1 as \"To\", convert_celsius(tp.t, '$temp_unit') as \"Outside_${temp_unit}\", h_asleep / h * 100 as \"Asleep\", h_offline / h * 100 as \"Offline\",\n  case when kwh * 1000 / h < 30 then 'Normal rate, long stop' when exists (select 1 from positions p where p.car_id = $car_id and p.ideal_battery_range_km is not null and p.drive_id is null and p.is_climate_on and p.date > gs + interval '5 minutes' and p.date < ge - interval '5 minutes') then 'Climate was on' when cls = 'awake' then 'Car stayed awake' when cls = 'offline' and kwh * 1000 / h > 150 then 'No connection. Sentry Mode or climate possible' when cls = 'offline' then 'No connection, cause unknown' else 'Unknown' end as \"Hint\"\nfrom tp left join addresses a on a.id = tp.adr left join geofences g on g.id = tp.geo order by kwh desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "noValue": "–",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 70,
+            "filterable": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ts"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Parked from"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open States",
+                    "url": "/d/xo4BNRkZz?from=${__data.fields.start_ts.numeric}&to=${__data.fields.end_ts.numeric}&var-car_id=${car_id}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hours"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: h"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Place"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: kWh"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outside_F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Outside"
+              },
+              {
+                "id": "unit",
+                "value": "fahrenheit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Asleep"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Offline"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hint"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 300
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "drive-atlas"
+      ],
+      "title": "Drive Atlas",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "tesla"
+      ],
+      "title": "Stock dashboards",
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "icon": "external link",
+      "targetBlank": false,
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "type": "link",
+      "title": "Open data logger",
+      "url": "${base_url:raw}",
+      "icon": "dashboard",
+      "tags": [],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": true,
+      "tooltip": "Open the logger"
+    }
+  ]
+}
